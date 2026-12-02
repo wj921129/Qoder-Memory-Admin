@@ -1,38 +1,72 @@
 /**
- * Qoder Memory Visualizer - 侧边栏模块 (Sidebar Module)
- * 职责：认知分类体系列表、语义高频标签云的统计、过滤与联动激活
+ * Qoder Memory Topology Console - 侧边栏模块 (Sidebar Module)
+ * 职责：去框化官方四大分类、底层物理细分子目录、高频标签云统计与联动过滤
  */
 window.QM = window.QM || {};
 
 window.QM.sidebar = (function() {
-  /**
-   * 获取当前聚焦/选中的星系所包含的有效记忆切片集合
-   */
+  let isEventsBound = false;
+
   function getCurrentGalaxyMemories() {
     const state = window.QM.state.state;
     const activeGalaxyId = state.activeGalaxyId;
     if (!activeGalaxyId || activeGalaxyId === 'all') {
       return state.memories || [];
     }
-    return (state.memories || []).filter(m => 
-      m.projectId === activeGalaxyId || 
+    return (state.memories || []).filter(m =>
+      m.projectId === activeGalaxyId ||
       m.galaxyId === activeGalaxyId ||
       (state.galaxies && state.galaxies.find(g => g.id === activeGalaxyId)?.memories?.some(gm => gm.id === m.id))
     );
   }
 
+  function bindEvents() {
+    if (isEventsBound) return;
+    isEventsBound = true;
+
+    const officialListEl = document.getElementById('official-category-list');
+    if (officialListEl) {
+      officialListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.official-cat-item');
+        if (btn && officialListEl.contains(btn)) {
+          selectOfficialCategory(btn.dataset.group || 'all');
+        }
+      });
+    }
+
+    const catListEl = document.getElementById('category-list');
+    if (catListEl) {
+      catListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-item');
+        if (btn && catListEl.contains(btn) && btn.dataset.category) {
+          selectCategory(btn.dataset.category);
+        }
+      });
+    }
+
+    const tagCloudEl = document.getElementById('tag-cloud');
+    if (tagCloudEl) {
+      tagCloudEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tag-pill');
+        if (btn && tagCloudEl.contains(btn) && btn.dataset.tag) {
+          toggleTag(btn.dataset.tag);
+        }
+      });
+    }
+  }
+
   function render() {
-    const { activeCategory, activeTag } = window.QM.state.state;
+    bindEvents();
+    const { activeCategory } = window.QM.state.state;
     const { CATEGORY_MAP, OFFICIAL_CATEGORIES, mapToOfficialGroup } = window.QM.constants;
-    const { escapeHtml } = window.QM.utils;
+    const { escapeHtml, stripEmoji, icon } = window.QM.utils;
     const state = window.QM.state.state;
 
-    // 获取当前选中星系的数据集 (全宇宙或特定星系)
     const targetMemories = getCurrentGalaxyMemories();
     const targetGalaxy = (state.galaxies || []).find(g => g.id === state.activeGalaxyId);
-    const galaxyName = targetGalaxy ? (targetGalaxy.rawName || targetGalaxy.name) : null;
+    const galaxyName = targetGalaxy ? stripEmoji(targetGalaxy.rawName || targetGalaxy.name) : null;
 
-    // 0. 官方四大分类统计与渲染 (与当前星系联动)
+    // 0. 官方四大分类统计与去框化渲染
     const groupCounts = { spec: 0, project: 0, experience: 0, task: 0 };
     targetMemories.forEach(m => {
       const gid = (m.officialGroup && m.officialGroup.id) || mapToOfficialGroup(m.category).id;
@@ -41,32 +75,40 @@ window.QM.sidebar = (function() {
 
     const officialListEl = document.getElementById('official-category-list');
     if (officialListEl) {
-      const currOfficial = window.QM.state.state.officialCategory || 'all';
-      const allLabel = galaxyName ? `🌟 ${escapeHtml(galaxyName)} 全部` : '🌟 全部记忆';
+      const currOfficial = state.officialCategory || 'all';
+      const allLabel = galaxyName ? `${galaxyName} 全部` : '全部记忆';
+      const isAllActive = currOfficial === 'all';
+
       let officialHtml = `
-        <div class="official-cat-item ${currOfficial === 'all' ? 'active' : ''}" data-group="all" title="${allLabel}" onclick="window.QM.sidebar.selectOfficialCategory('all')">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${allLabel}</span>
-          <span class="official-cat-badge">${targetMemories.length}</span>
-        </div>
+        <button type="button" class="official-cat-item spotlight-surface${isAllActive ? ' active' : ''}" data-group="all" aria-pressed="${isAllActive}" title="${escapeHtml(allLabel)}">
+          <span class="cat-active-rail" aria-hidden="true"></span>
+          <span class="cat-icon" style="color: var(--aurora-cyan);">${icon('grid', 'qm-icon-md')}</span>
+          <span class="cat-label">${escapeHtml(allLabel)}</span>
+          <span class="cat-count-mono">${targetMemories.length}</span>
+        </button>
       `;
 
       for (const [gid, grp] of Object.entries(OFFICIAL_CATEGORIES)) {
         const count = groupCounts[gid] || 0;
+        const isActive = currOfficial === gid;
         officialHtml += `
-          <div class="official-cat-item ${currOfficial === gid ? 'active' : ''}" data-group="${gid}" title="${grp.name}" onclick="window.QM.sidebar.selectOfficialCategory('${gid}')">
-            <span>${grp.icon} ${grp.name}</span>
-            <span class="official-cat-badge">${count}</span>
-          </div>
+          <button type="button" class="official-cat-item spotlight-surface${isActive ? ' active' : ''}" data-group="${escapeHtml(gid)}" aria-pressed="${isActive}" title="${escapeHtml(grp.name)}">
+            <span class="cat-active-rail" aria-hidden="true"></span>
+            <span class="cat-icon" style="color: ${escapeHtml(grp.color || 'var(--text-silver)')};">${icon(grp.iconName || 'bookmark', 'qm-icon-md')}</span>
+            <span class="cat-label">${escapeHtml(grp.name)}</span>
+            <span class="cat-count-mono">${count}</span>
+          </button>
         `;
       }
       officialListEl.innerHTML = officialHtml;
     }
+
     const officialTotalEl = document.getElementById('official-cat-total-count');
     if (officialTotalEl) officialTotalEl.innerText = targetMemories.length;
 
-    // 1. 底层子目录细分统计与列表 (与当前星系与官方大类联动过滤)
+    // 1. 底层物理子目录细分列表 (专业模式专属，与当前星系及官方大类联动)
     const catCounts = {};
-    const currOfficial = window.QM.state.state.officialCategory || 'all';
+    const currOfficial = state.officialCategory || 'all';
     const targetOfficialGroup = (currOfficial !== 'all' && OFFICIAL_CATEGORIES) ? OFFICIAL_CATEGORIES[currOfficial] : null;
     const allowedSubs = targetOfficialGroup ? new Set(targetOfficialGroup.subs || []) : null;
 
@@ -78,36 +120,37 @@ window.QM.sidebar = (function() {
 
     const catListEl = document.getElementById('category-list');
     if (catListEl) {
-      let catHtml = '';
       const catKeys = Object.keys(catCounts).sort();
       if (catKeys.length === 0) {
-        catHtml = `<div class="sidebar-empty-tip">(当前星系分类下暂无切片)</div>`;
+        catListEl.innerHTML = `<div class="sidebar-empty-tip">当前星系分类下暂无切片</div>`;
       } else {
-        catKeys.forEach(cat => {
+        catListEl.innerHTML = catKeys.map(cat => {
           const label = (CATEGORY_MAP[cat] && CATEGORY_MAP[cat].name) || cat;
-          catHtml += `
-            <div class="cat-item surface-translucent ${activeCategory === cat ? 'active' : ''}" data-category="${escapeHtml(cat)}" title="${escapeHtml(label)}" onclick="window.QM.sidebar.selectCategory(this.getAttribute('data-category'))">
-              <span>${escapeHtml(label)}</span>
+          const isActive = activeCategory === cat;
+          return `
+            <button type="button" class="cat-item spotlight-surface${isActive ? ' active' : ''}" data-category="${escapeHtml(cat)}" aria-pressed="${isActive}" title="${escapeHtml(label)}">
+              <span class="cat-active-rail" aria-hidden="true"></span>
+              <span class="cat-label">${escapeHtml(label)}</span>
               <span class="cat-count">${catCounts[cat]}</span>
-            </div>
+            </button>
           `;
-        });
+        }).join('');
       }
-      catListEl.innerHTML = catHtml;
     }
+
     const catTotalEl = document.getElementById('cat-total-count');
     if (catTotalEl) catTotalEl.innerText = Object.keys(catCounts).length;
 
-    // 2. 标签云统计与渲染 (与当前星系联动)
+    // 2. 高频标签云渲染
     renderTagCloud();
   }
 
   function renderTagCloud() {
+    bindEvents();
     const { activeTag } = window.QM.state.state;
     const { escapeHtml } = window.QM.utils;
     const topology = window.QM.topology;
 
-    // 当选中特定星体时展示关联星体标签；未选中单一天体时展示当前选中星系下的标签云
     const focusedMemories = topology?.getFocusedRelatedMemories ? topology.getFocusedRelatedMemories() : null;
     const isFocused = focusedMemories !== null;
     const galaxyMemories = getCurrentGalaxyMemories();
@@ -116,7 +159,7 @@ window.QM.sidebar = (function() {
     const tagCounts = {};
     targetMemories.forEach(m => {
       (m.keywords || []).forEach(k => {
-        const t = k.trim();
+        const t = String(k).trim();
         if (t) tagCounts[t] = (tagCounts[t] || 0) + 1;
       });
     });
@@ -125,20 +168,21 @@ window.QM.sidebar = (function() {
     if (tagCloudEl) {
       const sortedTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a]);
       if (sortedTags.length === 0) {
-        const emptyTip = isFocused ? '(当前关联星体暂无标签)' : '(当前星系暂无高频标签)';
+        const emptyTip = isFocused ? '当前关联星体暂无标签' : '当前星系暂无高频标签';
         tagCloudEl.innerHTML = `<div class="sidebar-empty-tip">${emptyTip}</div>`;
       } else {
-        let tagHtml = '';
-        sortedTags.slice(0, 30).forEach(tag => {
-          tagHtml += `
-            <span class="tag-pill ${activeTag === tag ? 'active' : ''}" title="${escapeHtml(tag)} (${tagCounts[tag]})" onclick="window.QM.sidebar.toggleTag('${escapeHtml(tag)}')">
-              ${escapeHtml(tag)} <small class="tag-count-num">(${tagCounts[tag]})</small>
-            </span>
+        tagCloudEl.innerHTML = sortedTags.slice(0, 30).map(tag => {
+          const isActive = activeTag === tag;
+          return `
+            <button type="button" class="tag-pill spotlight-surface${isActive ? ' active' : ''}" data-tag="${escapeHtml(tag)}" aria-pressed="${isActive}" title="${escapeHtml(tag)} (${tagCounts[tag]})">
+              <span class="tag-name">${escapeHtml(tag)}</span>
+              <span class="tag-count-num">${tagCounts[tag]}</span>
+            </button>
           `;
-        });
-        tagCloudEl.innerHTML = tagHtml;
+        }).join('');
       }
     }
+
     const tagTotalEl = document.getElementById('tag-total-count');
     if (tagTotalEl) {
       tagTotalEl.innerText = Object.keys(tagCounts).length;
@@ -154,8 +198,9 @@ window.QM.sidebar = (function() {
     if (catListEl) {
       let targetItem = null;
       catListEl.querySelectorAll('.cat-item').forEach(item => {
-        const isMatch = item.getAttribute('data-category') === state.activeCategory;
+        const isMatch = item.dataset.category === state.activeCategory;
         item.classList.toggle('active', isMatch);
+        item.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
         if (isMatch) targetItem = item;
       });
 
@@ -181,7 +226,7 @@ window.QM.sidebar = (function() {
   function selectOfficialCategory(groupKey = 'all') {
     const state = window.QM.state.state;
     state.officialCategory = groupKey || 'all';
-    state.activeCategory = 'all'; // 选中官方大类时重置细分子类
+    state.activeCategory = 'all';
 
     if (window.QM.cards) {
       window.QM.cards.renderUI();
@@ -197,7 +242,6 @@ window.QM.sidebar = (function() {
   function selectCategory(cat = 'all') {
     highlightCategory(cat, false);
 
-    // 如果处于银河星系视图，联动聚焦对应的天体与运镜
     if (window.QM.state.state.viewMode === 'galaxy') {
       window.QM.topology?.focusOnCategory(cat);
     }
@@ -214,17 +258,16 @@ window.QM.sidebar = (function() {
     const hudIndicator = document.getElementById('hud-indicator');
 
     if (state.activeTag) {
-      const matchedUnits = state.memories.filter(m => (m.keywords || []).includes(state.activeTag));
-      if (hudText) hudText.innerText = `⚡ 关键词共振激活：【${state.activeTag}】 · 聚焦 ${matchedUnits.length} 个记忆切片`;
+      const matchedUnits = getCurrentGalaxyMemories().filter(m => (m.keywords || []).includes(state.activeTag));
+      if (hudText) hudText.innerText = `关键词共振激活：【${state.activeTag}】 · 聚焦 ${matchedUnits.length} 个记忆切片`;
       if (hudIndicator) {
-        // 关键词共振聚焦记忆切片，沿用画布卡片数据色 --viz-unit
-        hudIndicator.style.background = "var(--viz-unit)";
-        hudIndicator.style.boxShadow = "0 0 8px var(--viz-unit)";
+        hudIndicator.style.background = 'var(--nebula-violet)';
+        hudIndicator.style.boxShadow = '0 0 8px rgba(var(--nebula-violet-rgb), 0.7)';
       }
-      window.QM.utils?.showToast(`⚡ 已激活「${state.activeTag}」语义共振场（${matchedUnits.length} 条切片聚焦）`);
+      window.QM.utils?.showToast(`已激活「${state.activeTag}」语义共振场（${matchedUnits.length} 条切片聚焦）`);
     } else {
       window.QM.topology?.updateFocusRelatedSet();
-      window.QM.utils?.showToast(`已重置关键词共振，恢复全域星系`);
+      window.QM.utils?.showToast('已重置关键词共振，恢复全域星系');
     }
   }
 
@@ -240,5 +283,4 @@ window.QM.sidebar = (function() {
   };
 })();
 
-// 向下兼容旧调用
 window.QM_SIDEBAR = window.QM.sidebar;

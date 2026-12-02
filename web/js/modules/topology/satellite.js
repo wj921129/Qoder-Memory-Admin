@@ -1,15 +1,12 @@
 /**
- * Qoder Memory Visualizer - 拟真卫星模块 (Realistic Satellite System)
- * 职责：记忆切片卫星天体的开普勒层级分布、平滑扩散、支持选中情况下动态卫星间距调节、微型天体光影渲染
+ * Qoder Memory Topology Console - 记忆切片卫星模块 (Satellite System)
+ * 职责：开普勒层级分布 + 高亮内核/细微轨道环/按需星晕渲染
  */
 window.QM = window.QM || {};
 
 window.QM.satellite = (function() {
+  const rgbaCache = new Map();
 
-  /**
-   * 初始化卫星多级黄金分割层级开普勒轨道参数
-   * (支持根据关系连线复杂度排列：连线越少越贴近母行星)
-   */
   function initSatelliteCelestial(m, mIdx, unitCount, parentOmega, tierCapacities, relScore = 0) {
     const capacities = tierCapacities || [6, 12, 18, 24, 30, 36, 42];
     let temp = mIdx;
@@ -31,16 +28,15 @@ window.QM.satellite = (function() {
       }
     }
 
-    const baseR = 48 + Math.min(8, unitCount * 0.12);
-    const tierStep = 32;
-    // 关系连线越多的卫星向外略微延展，连线越少越紧贴母行星
+    const baseR = 46 + Math.min(8, unitCount * 0.12);
+    const tierStep = 30;
     const relOffset = Math.min(12, Math.sqrt(Math.max(0, relScore)) * 2.5);
     const semiMajor = baseR + myTier * tierStep + relOffset + (Math.random() * 2 - 1);
     const eccentricity = 0.015;
     const semiMinor = semiMajor * Math.sqrt(1 - eccentricity * eccentricity);
     const speedMultiplier = Math.max(1.15, 2.4 - myTier * 0.3) + Math.random() * 0.15;
     const omega = (parentOmega || 0.0006) * speedMultiplier;
-    const inclination = 0; // 俯视平角，倾角归零
+    const inclination = 0;
 
     const goldenOffset = myTier * (0.61803398875 * Math.PI * 2);
     const initialTheta = ((myIndexInTier / Math.max(myTierCount, 1)) * Math.PI * 2) + goldenOffset;
@@ -56,45 +52,38 @@ window.QM.satellite = (function() {
     };
   }
 
-  /**
-   * 构造记忆切片卫星节点
-   */
   function createSatelliteNode(m, parentDomain, mStore) {
     return {
       id: m.id,
       name: m.name,
       filename: m.filename,
-      type: "unit",
+      type: 'unit',
       parentId: parentDomain.id,
       galaxyId: parentDomain.galaxyId || 'global',
       projectId: m.projectId || parentDomain.galaxyId || 'global',
-      radius: 14,
+      radius: 10,
       x: 0, y: 0, z: 0,
-      screenX: 0, screenY: 0, screenRadius: 14,
+      screenX: 0, screenY: 0, screenRadius: 10,
       scale: 1,
-      color: "#94a3b8",
-      border: "rgba(148, 163, 184, 0.4)",
-      core: "#f1f5f9",
-      parentColor: parentDomain.color || "#38bdf8",
+      renderAlpha: 1,
+      color: '#94A3B8',
+      border: 'rgba(148, 163, 184, 0.4)',
+      core: '#F4F7FF',
+      parentColor: parentDomain.color || '#38BDF8',
       rawItem: m,
       celestial: mStore
     };
   }
 
-  /**
-   * 从 2D 投影屏幕坐标反解卫星在母行星坐标系下的相对坐标 (俯视正投影解析解)
-   */
   function solveSatelliteCoordsFromScreen(dropX, dropY, parentNode) {
     const parent = parentNode || { x: 0, y: 0, z: 0 };
-    const mLocalX = dropX - (parent.x || 0);
-    const mLocalY = dropY - (parent.y || 0);
-    return { mLocalX, mLocalY, satZ: 0, depthScale: 1, tilt: 0, cosTilt: 1, sinTilt: 0 };
+    return {
+      mLocalX: dropX - (parent.x || 0),
+      mLocalY: dropY - (parent.y || 0),
+      satZ: 0, depthScale: 1, tilt: 0, cosTilt: 1, sinTilt: 0
+    };
   }
 
-  /**
-   * 卫星每帧动力学模拟：围绕母行星以俯视角度水平旋转
-   * 结合母行星的 expansionProgress 与 satelliteSpacingScale 动态控制卫星间距！
-   */
   function simulateSatellite(node, parentNode, isBeingDragged, SYSTEM_TILT_X, CAMERA_DISTANCE, enableEffects = true) {
     if (!node || node.type !== 'unit' || !node.celestial) return;
     if (isBeingDragged) return;
@@ -104,7 +93,6 @@ window.QM.satellite = (function() {
     const expansion = parent.expansionProgress || 0;
     const spacingScale = (parent.satelliteSpacingScale !== undefined) ? parent.satelliteSpacingScale : 1.0;
 
-    // 选中状态下：间距倍率 spacingScale 深度作用于展开幅度，并叠加星系级整体间距倍率
     const galaxyMult = parent.galaxySpacingMult || 1.0;
     const expansionMult = (1.0 + expansion * (0.48 * spacingScale + (spacingScale - 1.0) * 0.4)) * galaxyMult;
 
@@ -116,98 +104,94 @@ window.QM.satellite = (function() {
     const mLocalX = curMajor * Math.cos(c.theta);
     const mLocalY = curMinor * Math.sin(c.theta);
 
-    // 正俯视角：水平旋转，XY 平面平稳公转
     node.x = parent.x + mLocalX;
     node.y = parent.y + mLocalY;
     node.z = 0;
-
     node.scale = 1;
     node.screenX = node.x;
     node.screenY = node.y;
     node.screenRadius = node.radius;
   }
 
-  /**
-   * 绘制记忆切片卫星本体及标题标签：
-   * 去除复杂 ui 特效（微光、复杂球体暗面渐变），保持简单颜色圆点，清爽明了
-   */
-  function drawSatellite(ctx, node, isFocus, isHover, isRelated, activeTag, isTagHit, isDimmed = false, hasFocus = false) {
-    const r = node.screenRadius;
-    const isHighlightedTag = Boolean(activeTag && isTagHit);
-    const pColor = node.parentColor || '#38bdf8';
+  function hexToRgba(color, alpha = 1) {
+    const key = `${color || ''}_${alpha}`;
+    const cached = rgbaCache.get(key);
+    if (cached) return cached;
 
-    // 1. 焦点与悬停高亮纤细外环
-    if (isFocus || isHover) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r + 2.5, 0, Math.PI * 2);
-      ctx.strokeStyle = isFocus ? '#ffffff' : pColor;
-      ctx.lineWidth = isFocus ? 1.2 : 0.8;
-      ctx.stroke();
-    }
-
-    // 2. 卫星本体：简单颜色小圆点，干净纯粹
-    let fillColor = pColor;
-    if (isDimmed) {
-      fillColor = '#475569';
-    } else if (isHighlightedTag) {
-      fillColor = '#e879f9';
-    } else if (isFocus) {
-      fillColor = '#f0f9ff';
-    }
-
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = fillColor;
-    ctx.fill();
-
-    // 3. 文字标题展示规则
-    const shouldShowText = !hasFocus || isFocus || isRelated || isHover || isHighlightedTag;
-    if (shouldShowText) {
-      const title = node.name || '';
-      if (!title) return;
-
-      ctx.save();
-      ctx.textAlign = 'center';
-      const textY = r + 13;
-
-      let font = '10px sans-serif';
-      let fillStyle = isDimmed ? '#94a3b8' : '#e2e8f0';
-      let displayText = title;
-
-      if (isHover || isFocus) {
-        font = 'bold 11px sans-serif';
-        fillStyle = '#38bdf8';
-      } else if (isHighlightedTag) {
-        font = 'bold 10.5px sans-serif';
-        fillStyle = '#e879f9';
-        displayText = `⚡ ${title}`;
-      } else if (isRelated) {
-        font = '10px sans-serif';
-        fillStyle = '#cbd5e1';
+    let res = `rgba(56, 189, 248, ${alpha})`;
+    if (color) {
+      if (color.startsWith('rgba')) {
+        res = color.replace(/[\d.]+\)$/g, `${alpha})`);
+      } else if (color.startsWith('rgb')) {
+        res = color.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
+      } else {
+        let c = color.replace('#', '');
+        if (c.length === 3) c = c.split('').map(x => x + x).join('');
+        const num = parseInt(c.slice(0, 6), 16);
+        if (!isNaN(num)) {
+          res = `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+        }
       }
-
-      ctx.font = font;
-      ctx.fillStyle = fillStyle;
-      ctx.fillText(displayText, 0, textY);
-      ctx.restore();
     }
+    if (rgbaCache.size < 256) rgbaCache.set(key, res);
+    return res;
   }
 
-  /**
-   * 拖拽释放后自适应卫星轨道逆反解与重算 (闭式精确数学逆解，彻底去掉拖拽限制与跳变)
-   */
-  function recalculateSatelliteOrbit(node, parentNode, dropX, dropY, SYSTEM_TILT_X, CAMERA_DISTANCE) {
+  function drawSatellite(ctx, node, isFocus, isHover, isRelated, activeTag, isTagHit) {
+    const r = node.screenRadius || 10;
+    const isHighlightedTag = Boolean(activeTag && isTagHit);
+    const isActive = isFocus || isHover || isHighlightedTag;
+    const baseHue = isHighlightedTag ? '#A78BFA' : (node.parentColor || '#38BDF8');
+    const isAgentTrack = node.rawItem && node.rawItem.storeType === 'agent';
+
+    // 1. 柔和外扩散星晕 (ponytail: 常规节点用单层纯色圆盘免每帧创建渐变，仅激活态开启径向渐变以守护 60fps)
+    const haloR = r * (isActive ? 2.6 : 1.85);
+    ctx.beginPath();
+    ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+    if (isActive) {
+      const halo = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, haloR);
+      halo.addColorStop(0, hexToRgba(baseHue, 0.30));
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+    } else {
+      ctx.fillStyle = hexToRgba(baseHue, 0.08);
+    }
+    ctx.fill();
+
+    // 2. 细微轨道光环
+    const ringR = r + 3.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.strokeStyle = isFocus
+      ? 'rgba(244, 247, 255, 0.88)'
+      : (isHover || isHighlightedTag
+          ? hexToRgba(baseHue, 0.78)
+          : (isAgentTrack ? 'rgba(245, 194, 107, 0.42)' : hexToRgba(baseHue, 0.32)));
+    ctx.lineWidth = isFocus || isHover ? 1.1 : 0.7;
+    ctx.stroke();
+
+    // 3. 高亮实心内核 (仅激活态使用径向渐变高光)
+    const coreR = r * 0.72;
+    ctx.beginPath();
+    ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+    if (isActive) {
+      const coreGrad = ctx.createRadialGradient(-coreR * 0.25, -coreR * 0.25, 0.5, 0, 0, coreR);
+      coreGrad.addColorStop(0, '#FFFFFF');
+      coreGrad.addColorStop(0.42, isFocus ? '#F4F7FF' : hexToRgba(baseHue, 0.85));
+      coreGrad.addColorStop(1, baseHue);
+      ctx.fillStyle = coreGrad;
+    } else {
+      ctx.fillStyle = hexToRgba(baseHue, 0.88);
+    }
+    ctx.fill();
+  }
+
+  function recalculateSatelliteOrbit(node, parentNode, dropX, dropY) {
     if (!node || !node.celestial) return;
     const c = node.celestial;
-    const parent = parentNode || { x: 0, y: 0, z: 0, screenX: 0, screenY: 0, radius: 26, expansionProgress: 0, satelliteSpacingScale: 1.0 };
+    const parent = parentNode || { x: 0, y: 0, z: 0, screenX: 0, screenY: 0, radius: 22, expansionProgress: 0, satelliteSpacingScale: 1.0 };
 
-    const solved = solveSatelliteCoordsFromScreen(
-      dropX, dropY,
-      parent,
-      c.inclination,
-      SYSTEM_TILT_X,
-      CAMERA_DISTANCE
-    );
+    const solved = solveSatelliteCoordsFromScreen(dropX, dropY, parent);
     const mLocalX = solved.mLocalX;
     const mLocalY = solved.mLocalY;
 
@@ -222,7 +206,6 @@ window.QM.satellite = (function() {
     const localX = mLocalX / (expansionMult || 1);
     const localY = mLocalY / (expansionMult || 1);
 
-    // 解除人为半长轴上限限制，仅保留非负安全保护，支持自由排布
     let newSemiMajor = Math.sqrt(localX * localX + (localY * localY) / oneMinusEcc2);
     newSemiMajor = Math.max(10, newSemiMajor);
     const newSemiMinor = newSemiMajor * Math.sqrt(oneMinusEcc2);
@@ -258,5 +241,4 @@ window.QM.satellite = (function() {
   };
 })();
 
-// 向下兼容旧调用
 window.QM_SATELLITE = window.QM.satellite;

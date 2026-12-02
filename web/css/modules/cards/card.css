@@ -1,195 +1,219 @@
 /* ========================================================
-   Qoder Memory Visualizer - 知识卡片网格与卡片组件样式
-   --------------------------------------------------------
-   卡片内容区分层（自上而下）：
-   标题行 → 元信息芯片 → 适用场景 → 正文摘要 → 关键词 → 页脚
-   色彩纪律：芯片底衬统一中性，色相只允许出现在文字上；
-   每张卡片最多两处色相（官方分类身份色 + 记忆源轨道语义色）。
+   Qoder Memory Topology Console - Memory Card Item
+   透光玻璃知识切片卡片 · 极细线性图标 · 克制星体芯片语义色
    ======================================================== */
 
-/* ========== 卡片网格布局 ========== */
-/** 响应式自适应卡片网格 */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
 }
 
-/* ========== 记忆卡片主体 ========== */
-/**
- * 单个记忆切片卡片：卡片流底衬为静态不透明渐变，
- * 因此不再叠加 backdrop-filter（纯 GPU 浪费），改用高不透明度玻璃底保障正文可读性。
- */
 .memory-card {
-  background: var(--glass-bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--rounded-lg);
+  position: relative;
+  background: var(--glass-surface-card);
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-lg);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  transition: var(--transition-smooth);
   user-select: text;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-  position: relative;
+  box-shadow: var(--glass-inset-highlight), 0 10px 26px -12px rgba(0, 0, 0, 0.55);
+  transition:
+    transform var(--duration-base) var(--ease-spring),
+    border-color var(--duration-base) ease,
+    background-color var(--duration-base) ease,
+    box-shadow var(--duration-base) ease;
 }
-/** 记忆卡片悬停：仅提升底色与描边，不做霓虹外泛光 */
+
 .memory-card:hover {
-  background: var(--glass-bg-card-hover);
-  border-color: rgba(var(--accent-rgb), 0.38);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  background: var(--glass-surface-card-hover);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.34);
+  box-shadow: var(--glass-inset-highlight), 0 16px 34px -14px rgba(0, 0, 0, 0.72);
   transform: translateY(-2px);
 }
+
 .memory-card.is-selected {
-  border-color: rgba(var(--accent-rgb), 0.65);
-  background: rgba(var(--accent-rgb), 0.08);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.62);
+  background: rgba(var(--aurora-cyan-rgb), 0.08);
 }
-/** 卡片默认折叠状态：隐藏正文预览、关键词与卡片页脚，仅保留标题与适用场景/召回条件 */
+
 .memory-card.collapsed .card-content-preview,
 .memory-card.collapsed .card-keywords,
 .memory-card.collapsed .card-footer {
   display: none !important;
 }
+
 .memory-card.collapsed {
   padding-bottom: 14px;
 }
+
 .memory-card.collapsed .card-desc {
   margin-bottom: 0;
 }
-/** 卡片标题行与折叠按钮对齐容器 */
+
+/* ========== 卡片头部与折叠按钮 ========== */
 .card-header-row {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
-/** 单卡勾选复选框 */
+
 .card-select-cb {
   margin-top: 3px;
   cursor: pointer;
   flex-shrink: 0;
-  accent-color: var(--accent);
+  accent-color: var(--aurora-cyan);
 }
-/** 卡片标题文字 */
+
 .card-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-bright);
+  color: var(--text-starlight);
   line-height: 1.45;
   cursor: pointer;
   flex: 1;
-  transition: color 0.18s ease;
-}
-/** 卡片标题悬停高亮 */
-.card-title:hover {
-  color: var(--accent-hi);
-}
-/** 单卡展开/折叠微型切换按钮 */
-.card-expand-btn {
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-muted);
-  border-radius: var(--rounded-sm);
-  padding: 1px 7px;
-  font-size: 11px;
-  cursor: pointer;
-  flex-shrink: 0;
-  line-height: 1.5;
-  transition: var(--transition-smooth);
-  outline: none;
-}
-.card-expand-btn:hover {
-  color: var(--accent-hi);
-  border-color: rgba(var(--accent-rgb), 0.45);
-  background: rgba(var(--accent-rgb), 0.14);
+  transition: color var(--duration-fast) ease;
 }
 
-/* ========== 卡片元信息芯片体系 ========== */
-/** 芯片横向流动容器 */
+.card-title:hover {
+  color: var(--aurora-cyan);
+}
+
+.card-expand-btn {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-silver);
+  border-radius: var(--radius-sm);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.card-expand-btn svg {
+  transition: transform var(--duration-base) var(--ease-spring);
+}
+
+.memory-card:not(.collapsed) .card-expand-btn svg {
+  transform: rotate(180deg);
+}
+
+.card-expand-btn:hover {
+  color: var(--aurora-cyan);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.42);
+  background: rgba(var(--aurora-cyan-rgb), 0.12);
+}
+
+.card-expand-btn:active {
+  transform: scale(0.95);
+}
+
+/* ========== 元信息徽章体系 ========== */
 .card-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
-/** 芯片基类：全站唯一形态，中性底衬 + 中性文字 */
+
 .badge-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 10.5px;
-  line-height: 1.5;
+  line-height: 1.4;
   padding: 2px 7px;
-  border-radius: var(--rounded-sm);
+  border-radius: var(--radius-sm);
   background: var(--chip-bg);
   border: 1px solid var(--chip-border);
-  color: var(--text-muted);
+  color: var(--text-silver);
   font-weight: 500;
   white-space: nowrap;
 }
-/** 工程归属芯片：文本略提亮以区分层级 */
+
 .badge-proj {
   color: var(--text-main);
 }
-/** 官方四大分类身份色：卡片上唯一携带分类色相的芯片 */
+
+/* Qoder 官方四大分类星体语义色映射 */
 .grp-spec {
-  color: var(--grp-spec);
-  border-color: rgba(var(--accent-rgb), 0.32);
+  color: var(--sky-azure);
+  border-color: rgba(var(--sky-azure-rgb), 0.28);
 }
 .grp-project {
-  color: var(--grp-project);
+  color: var(--nebula-indigo);
+  border-color: rgba(var(--nebula-indigo-rgb), 0.28);
 }
 .grp-experience {
-  color: var(--grp-experience);
+  color: var(--coral-rose);
+  border-color: rgba(var(--coral-rose-rgb), 0.28);
 }
 .grp-task {
-  color: var(--grp-task);
-}
-/** 记忆源轨道芯片：IDE 官方记忆走强调色，Agent 自治记忆走警示色 */
-.track-ide {
-  color: var(--accent-hi);
-}
-.track-agent {
-  color: var(--warning);
-}
-/** 显式链式关联芯片：语义成功色 */
-.badge-chain {
-  color: var(--success);
+  color: var(--glacial-teal);
+  border-color: rgba(var(--glacial-teal-rgb), 0.28);
 }
 
-/* ========== 适用场景与正文摘要 ========== */
-/** 适用场景与触发条件文本框 */
+.track-ide {
+  color: var(--aurora-cyan);
+}
+
+.track-agent {
+  color: var(--star-gold);
+}
+
+.badge-chain {
+  color: var(--glacial-teal);
+}
+
+/* ========== 触发场景与正文摘要 ========== */
 .card-desc {
   font-size: 12px;
   color: var(--text-main);
-  background: rgba(var(--neutral-rgb), 0.06);
-  border-left: 2px solid var(--accent);
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--aurora-cyan);
   padding: 8px 11px;
-  border-radius: 0 var(--rounded-md) var(--rounded-md) 0;
-  margin-bottom: 12px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin-bottom: 10px;
   line-height: 1.6;
 }
-/** 触发场景标签小字 */
+
 .card-desc-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
-  margin-bottom: 4px;
-  letter-spacing: 0.6px;
+  margin-bottom: 3px;
+  letter-spacing: 0.05em;
 }
-/**
- * 正文摘要预览区：排版继承全局 .md-body，此处仅做卡片尺度压缩。
- * 底部改用 mask 渐隐（跟随内容而非假设底色，彻底消除色带断层）。
- */
+
 .card-content-preview {
   font-size: 12px;
   max-height: 132px;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
 }
+
 .card-content-preview p {
   margin: 0 0 5px;
 }
+
 .card-content-preview h3,
 .card-content-preview h4,
 .card-content-preview h5,
@@ -197,32 +221,32 @@
   font-size: 12px;
   margin: 8px 0 4px;
 }
+
 .card-content-preview pre {
   max-height: 88px;
   overflow: hidden;
   margin: 6px 0;
 }
 
-/* ========== 关键词与卡片页脚 ========== */
-/** 关键词流式布局 */
+/* ========== 关键词与页脚 ========== */
 .card-keywords {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   margin-top: auto;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
-/** 单个关键词药丸：与元信息芯片同形态 */
+
 .keyword-pill {
   font-size: 10.5px;
-  line-height: 1.5;
-  padding: 2px 7px;
-  background: var(--chip-bg);
+  line-height: 1.45;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.035);
   border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-sm);
-  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  color: var(--text-silver);
 }
-/** 卡片页脚信息区 */
+
 .card-footer {
   display: flex;
   align-items: center;
@@ -232,20 +256,27 @@
   padding-top: 10px;
   margin-top: auto;
 }
-/** 物理文件名小字 */
+
 .card-file {
   flex: 1;
   min-width: 0;
   font-size: 11px;
-  color: var(--text-dim);
-  font-family: 'JetBrains Mono', Consolas, Menlo, Monaco, monospace;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/** 页脚操作按钮组 */
+
 .card-actions {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-card,
+  .card-expand-btn svg {
+    transition-duration: 0.01ms !important;
+  }
 }

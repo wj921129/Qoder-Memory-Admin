@@ -1,35 +1,35 @@
 /**
- * Qoder Memory Visualizer - 基础业务常量与元数据字典 (Constants)
+ * Qoder Memory Topology Console - 基础业务常量与柔和星体色板字典 (Constants)
  */
 window.QM = window.QM || {};
 
 window.QM.constants = (function() {
-  // 认知分类色彩与层级映射字典
+  // 认知分类星体语义色映射 (16 个底层物理子目录)
   const CATEGORY_MAP = {
-    common_pitfalls_experience: { name: "常见工程避坑", color: "#f43f5e", border: "#e11d48", core: "#fda4af" },
-    important_decision_experience: { name: "重大决策经验", color: "#f97316", border: "#ea580c", core: "#fdba74" },
-    development_code_specification: { name: "开发与代码规约", color: "#0ea5e9", border: "#0284c7", core: "#7dd3fc" },
-    development_practice_specification: { name: "工程实践规约", color: "#3b82f6", border: "#2563eb", core: "#93c5fd" },
-    development_comment_specification: { name: "代码与注释规约", color: "#14b8a6", border: "#0d9488", core: "#5eead4" },
-    project_architecture: { name: "系统与模块架构", color: "#6366f1", border: "#4f46e5", core: "#a5b4fc" },
-    project_tech_stack: { name: "项目技术栈", color: "#8b5cf6", border: "#7c3aed", core: "#c4b5fd" },
-    project_introduction: { name: "系统与业务概述", color: "#10b981", border: "#059669", core: "#6ee7b7" },
-    project_build_configuration: { name: "编译构建配置", color: "#f59e0b", border: "#d97706", core: "#fde68a" },
-    project_dependency_configuration: { name: "依赖管理配置", color: "#eab308", border: "#ca8a04", core: "#fef08a" },
-    learned_skill_experience: { name: "工作流与技能经验", color: "#a855f7", border: "#9333ea", core: "#d8b4fe" },
-    task_summary_experience: { name: "任务交付复盘", color: "#22c55e", border: "#16a34a", core: "#86efac" },
-    tool_experience: { name: "工具与环境经验", color: "#06b6d4", border: "#0891b2", core: "#67e8f9" },
-    user_behavior: { name: "用户习惯与偏好", color: "#ec4899", border: "#db2777", core: "#f472b6" },
-    user_communication: { name: "交互与沟通习惯", color: "#f43f5e", border: "#be123c", core: "#fb7185" },
-    common: { name: "通用工程规约", color: "#64748b", border: "#475569", core: "#94a3b8" }
+    common_pitfalls_experience: { name: "常见工程避坑", color: "#fb7185", border: "#e11d48", core: "#ffe4e6" },
+    important_decision_experience: { name: "重大决策经验", color: "#f5c26b", border: "#d97706", core: "#fef3c7" },
+    development_code_specification: { name: "开发与代码规约", color: "#38bdf8", border: "#0284c7", core: "#e0f2fe" },
+    development_practice_specification: { name: "工程实践规约", color: "#60a5fa", border: "#2563eb", core: "#dbeafe" },
+    development_comment_specification: { name: "代码与注释规约", color: "#5eead4", border: "#0d9488", core: "#ccfbf1" },
+    project_architecture: { name: "系统与模块架构", color: "#818cf8", border: "#4f46e5", core: "#e0e7ff" },
+    project_tech_stack: { name: "项目技术栈", color: "#a78bfa", border: "#7c3aed", core: "#ede9fe" },
+    project_introduction: { name: "系统与业务概述", color: "#5eead4", border: "#14b8a6", core: "#ccfbf1" },
+    project_build_configuration: { name: "编译构建配置", color: "#f5c26b", border: "#d97706", core: "#fef3c7" },
+    project_dependency_configuration: { name: "依赖管理配置", color: "#fbbf24", border: "#ca8a04", core: "#fef08a" },
+    learned_skill_experience: { name: "工作流与技能经验", color: "#a78bfa", border: "#7c3aed", core: "#ede9fe" },
+    task_summary_experience: { name: "任务交付复盘", color: "#34d399", border: "#059669", core: "#d1fae5" },
+    tool_experience: { name: "工具与环境经验", color: "#38bdf8", border: "#0891b2", core: "#cffafe" },
+    user_behavior: { name: "用户习惯与偏好", color: "#f472b6", border: "#db2777", core: "#fce7f3" },
+    user_communication: { name: "交互与沟通习惯", color: "#fb7185", border: "#be123c", core: "#ffe4e6" },
+    common: { name: "通用工程规约", color: "#94a3b8", border: "#475569", core: "#e2e8f0" }
   };
 
   // Qoder 官方四大元数据类型 (user / feedback / project / reference)
   const TYPE_MAP = {
-    project: { name: "工程架构与规约 (project)", icon: "🏛️" },
-    feedback: { name: "踩坑反馈与修正 (feedback)", icon: "⚠️" },
-    user: { name: "用户习惯与偏好 (user)", icon: "👤" },
-    reference: { name: "外部规范与参考 (reference)", icon: "📖" }
+    project:   { name: "工程架构与规约 (project)", iconName: "layers" },
+    feedback:  { name: "踩坑反馈与修正 (feedback)", iconName: "alert-triangle" },
+    user:      { name: "用户习惯与偏好 (user)",     iconName: "user" },
+    reference: { name: "外部规范与参考 (reference)", iconName: "book-open" }
   };
 
   // Qoder 官方四大分类体系 (国际版与国内版统一 SSOT)
@@ -37,8 +37,8 @@ window.QM.constants = (function() {
     spec: {
       id: "spec",
       name: "开发规范",
-      icon: "🔗",
-      color: "#0ea5e9",
+      iconName: "link",
+      color: "#60a5fa",
       subs: [
         "development_code_specification",
         "development_practice_specification",
@@ -49,8 +49,8 @@ window.QM.constants = (function() {
     project: {
       id: "project",
       name: "项目信息",
-      icon: "📖",
-      color: "#6366f1",
+      iconName: "book-open",
+      color: "#818cf8",
       subs: [
         "project_architecture",
         "project_dependency_configuration",
@@ -66,8 +66,8 @@ window.QM.constants = (function() {
     experience: {
       id: "experience",
       name: "经验教训",
-      icon: "💡",
-      color: "#f43f5e",
+      iconName: "lightbulb",
+      color: "#fb7185",
       subs: [
         "common_pitfalls_experience",
         "important_decision_experience",
@@ -83,8 +83,8 @@ window.QM.constants = (function() {
     task: {
       id: "task",
       name: "任务总结",
-      icon: "📋",
-      color: "#22c55e",
+      iconName: "check-circle",
+      color: "#5eead4",
       subs: [
         "task_summary_experience",
         "task_breakdown_experience",
@@ -96,16 +96,16 @@ window.QM.constants = (function() {
   };
 
   function mapToOfficialGroup(subCatName) {
-    if (!subCatName) return { id: "experience", name: "经验教训", icon: "💡", color: "#f43f5e" };
-    for (const [key, grp] of Object.entries(OFFICIAL_CATEGORIES)) {
+    if (!subCatName) return { id: "experience", name: "经验教训", iconName: "lightbulb", color: "#fb7185" };
+    for (const grp of Object.values(OFFICIAL_CATEGORIES)) {
       if (grp.subs.includes(subCatName)) {
-        return { id: grp.id, name: grp.name, icon: grp.icon, color: grp.color };
+        return { id: grp.id, name: grp.name, iconName: grp.iconName, color: grp.color };
       }
     }
-    if (subCatName.startsWith("project_")) return { id: "project", name: "项目信息", icon: "📖", color: "#6366f1" };
-    if (subCatName.startsWith("development_")) return { id: "spec", name: "开发规范", icon: "🔗", color: "#0ea5e9" };
-    if (subCatName.startsWith("task_") || subCatName.startsWith("history_")) return { id: "task", name: "任务总结", icon: "📋", color: "#22c55e" };
-    return { id: "experience", name: "经验教训", icon: "💡", color: "#f43f5e" };
+    if (subCatName.startsWith("project_")) return { id: "project", name: "项目信息", iconName: "book-open", color: "#818cf8" };
+    if (subCatName.startsWith("development_")) return { id: "spec", name: "开发规范", iconName: "link", color: "#60a5fa" };
+    if (subCatName.startsWith("task_") || subCatName.startsWith("history_")) return { id: "task", name: "任务总结", iconName: "check-circle", color: "#5eead4" };
+    return { id: "experience", name: "经验教训", iconName: "lightbulb", color: "#fb7185" };
   }
 
   return {

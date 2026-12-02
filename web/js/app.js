@@ -1,42 +1,51 @@
 /**
- * Qoder Memory Visualizer - 宏观宇宙应用主入口与事件中枢 (Application Bootstrap)
+ * Qoder Memory Topology Console - 宏观宇宙应用主入口与事件中枢 (Application Bootstrap)
  * 职责：宏观全宇宙数据聚合初始化、星系定位穿梭、多星系数据流协调与增量原子落盘
  */
 window.QM = window.QM || {};
 
 window.QM.app = (function() {
   async function initApp() {
-    // 1. 初始化 3D 宏观宇宙引力拓扑引擎
+    window.QM.utils?.initSpotlightTracking?.();
+
     if (window.QM.topology?.init) {
       window.QM.topology.init();
     }
-
-    // 2. 初始化应用运行模式 (默认模式 / 专业模式)
     if (window.QM.state?.setAppMode) {
       window.QM.state.setAppMode(window.QM.state.state.appMode || 'default');
     }
-
-    // 3. 初始化特效模式设置 (从持久化缓存静默生效)
     if (window.QM.state?.setEffectsMode) {
       window.QM.state.setEffectsMode(window.QM.state.state.enableEffects, true);
     }
 
-    // 4. 绑定 UI 事件
     bindUIEvents();
-
-    // 5. 连接 Node 本地服务并载入宏观全宇宙
+    setupSegmentedPillObserver();
     await connectServer();
   }
 
+  function setupSegmentedPillObserver() {
+    const switcher = document.getElementById('view-toggle-switch');
+    if (!switcher) return;
+    const sync = () => window.QM.state?.syncViewSwitchPill?.();
+    requestAnimationFrame(sync);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(sync);
+      ro.observe(switcher);
+      switcher.querySelectorAll('.view-switch-btn').forEach(btn => ro.observe(btn));
+    }
+    window.addEventListener('resize', sync);
+  }
+
   function populateEditionAndAccountSelect(ctx) {
-    const { renderNavDropdown, syncNavDropdown } = window.QM.utils;
+    const { renderNavDropdown, syncNavDropdown, stripEmoji } = window.QM.utils;
     const state = window.QM.state.state;
 
     if (ctx.editions) {
       renderNavDropdown('edition-dd', ctx.editions.map(e => ({
         value: e.id,
-        label: e.name,
-        title: e.name
+        label: stripEmoji(e.name) || e.id,
+        iconName: 'globe',
+        title: stripEmoji(e.name) || e.id
       })));
       syncNavDropdown('edition-dd', state.edition);
     }
@@ -46,7 +55,7 @@ window.QM.app = (function() {
   }
 
   function updateAccountOptions(ctx, edition, currentAcc) {
-    const { renderNavDropdown, syncNavDropdown } = window.QM.utils;
+    const { renderNavDropdown, syncNavDropdown, stripEmoji } = window.QM.utils;
     const accList = (ctx.accounts && ctx.accounts[edition]) || [];
 
     if (accList.length === 0) {
@@ -65,49 +74,55 @@ window.QM.app = (function() {
 
     renderNavDropdown('account-dd', accList.map(a => ({
       value: a.id,
-      label: `👤 ${a.name}`,
-      title: `👤 ${a.name}`
+      label: stripEmoji(a.name) || a.id,
+      iconName: 'user',
+      title: stripEmoji(a.name) || a.id
     })));
     syncNavDropdown('account-dd', defaultAcc);
   }
 
-  /**
-   * 填充顶部宏观星系导航悬浮下拉 (直观呈现各星系规模)
-   */
   function populateGalaxySelect(galaxies, currentVal = 'all') {
-    const { renderNavDropdown, syncNavDropdown } = window.QM.utils;
+    const { renderNavDropdown, syncNavDropdown, stripEmoji } = window.QM.utils;
     if (!galaxies) return;
 
     const totalAllCount = galaxies.reduce((acc, g) => acc + (g.count || 0), 0);
     const items = [{
       value: 'all',
-      label: '🌌 宏观全宇宙',
+      label: '宏观全宇宙',
+      iconName: 'orbit',
       title: `全部 ${galaxies.length} 个星系 · 共 ${totalAllCount} 篇切片`,
-      badge: `${galaxies.length} 星系 · ${totalAllCount} 切片`
+      badge: `${galaxies.length} · ${totalAllCount}`
     }];
 
-    // 区分全局智库星系与工程星系
     const globalGroup = galaxies.filter(p => p.scope === 'global');
     const projectGroup = galaxies.filter(p => p.scope !== 'global');
 
     if (globalGroup.length > 0) {
-      items.push({ group: '🌐 全局智库星系 (Global Scope)' });
-      globalGroup.forEach(g => items.push({
-        value: g.id,
-        label: g.name,
-        badge: `${g.count || 0} 篇切片`,
-        title: g.workspacePath ? `源码工程: ${g.workspacePath}` : `物理目录: ${g.realPath}`
-      }));
+      items.push({ group: '全局智库星系 (Global)' });
+      globalGroup.forEach(g => {
+        const cleanName = stripEmoji(g.name) || g.id;
+        items.push({
+          value: g.id,
+          label: cleanName,
+          iconName: 'globe',
+          badge: `${g.count || 0}`,
+          title: g.workspacePath ? `源码工程: ${g.workspacePath}` : `物理目录: ${g.realPath || cleanName}`
+        });
+      });
     }
 
     if (projectGroup.length > 0) {
-      items.push({ group: '🪐 本地工程星系 (Project Scope - 依规模排序)' });
-      projectGroup.forEach(g => items.push({
-        value: g.id,
-        label: g.name,
-        badge: `${g.count || 0} 篇切片`,
-        title: g.workspacePath ? `源码工程: ${g.workspacePath}` : `物理目录: ${g.realPath}`
-      }));
+      items.push({ group: '本地工程星系 (Project)' });
+      projectGroup.forEach(g => {
+        const cleanName = stripEmoji(g.name) || g.id;
+        items.push({
+          value: g.id,
+          label: cleanName,
+          iconName: 'folder',
+          badge: `${g.count || 0}`,
+          title: g.workspacePath ? `源码工程: ${g.workspacePath}` : `物理目录: ${g.realPath || cleanName}`
+        });
+      });
     }
 
     renderNavDropdown('galaxy-dd', items);
@@ -117,12 +132,11 @@ window.QM.app = (function() {
   function updateScopeBadge(scope, projId) {
     const isGlobal = scope === 'global';
     const isAll = !projId || projId === 'all';
-
     const drawerScopeSub = document.getElementById('drawer-scope-sub');
     if (drawerScopeSub) {
       drawerScopeSub.innerText = isAll
-        ? '作用范围：🌌 宏观全宇宙 (Multi-Galaxy)'
-        : `作用范围：${isGlobal ? '🌐 全局星系' : '📁 工程星系'} (${projId})`;
+        ? '作用范围：宏观全宇宙 (Multi-Galaxy)'
+        : `作用范围：${isGlobal ? '全局星系' : '工程星系'} (${projId})`;
     }
   }
 
@@ -137,7 +151,6 @@ window.QM.app = (function() {
     if (sStatus && sStatus.ok) {
       state.isServerMode = true;
 
-      // 1. 获取国内外版本与账号上下文
       const ctx = await api.getContext();
       if (ctx && ctx.ok) {
         serverContextCache = ctx;
@@ -146,7 +159,6 @@ window.QM.app = (function() {
         populateEditionAndAccountSelect(ctx);
       }
 
-      // 2. 载入全宇宙宏观多星系数据
       await loadUniverseData('all');
     } else {
       state.isServerMode = false;
@@ -159,9 +171,6 @@ window.QM.app = (function() {
     }
   }
 
-  /**
-   * 一次性加载全宇宙所有星系数据 (需求 3 核心)
-   */
   async function loadUniverseData(preferredFocus = 'all') {
     const { api, state: stateCenter, cards, topology, drawer, utils, sidebar } = window.QM;
     const s = stateCenter.state;
@@ -179,7 +188,6 @@ window.QM.app = (function() {
         s.galaxies = res.galaxies;
         s.availableProjects = res.galaxies;
 
-        // 汇聚全宇宙所有星系的记忆切片
         const allMemories = [];
         const totalGroupCounts = { spec: 0, project: 0, experience: 0, task: 0 };
 
@@ -195,19 +203,12 @@ window.QM.app = (function() {
         s.groupCounts = totalGroupCounts;
         s.currentDirName = '宏观全宇宙';
 
-        // 填充星系导航下拉框
         populateGalaxySelect(res.galaxies, preferredFocus);
         updateScopeBadge('all', preferredFocus);
 
-        // 构建宏观全宇宙多星系网络
-        if (topology?.clearCelestialStore) {
-          topology.clearCelestialStore();
-        }
-        if (topology?.buildGalaxyGraph) {
-          topology.buildGalaxyGraph();
-        }
+        if (topology?.clearCelestialStore) topology.clearCelestialStore();
+        if (topology?.buildGalaxyGraph) topology.buildGalaxyGraph();
 
-        // 刷新卡片列表与侧边栏统计
         if (drawer?.closeDrawer) drawer.closeDrawer();
         if (cards?.clearSelection) cards.clearSelection();
         if (cards?.resetVisibleLimit) cards.resetVisibleLimit();
@@ -215,16 +216,17 @@ window.QM.app = (function() {
         if (cards?.renderUI) cards.renderUI();
         if (sidebar?.renderUI) sidebar.renderUI();
 
-        // 视角对齐
         if (preferredFocus === 'all') {
+          s.activeGalaxyId = null;
+          s.currentProject = 'all';
           if (topology?.fitGalaxyView) topology.fitGalaxyView();
         } else {
           if (topology?.focusOnGalaxy) topology.focusOnGalaxy(preferredFocus);
         }
 
         if (utils?.showToast) {
-          const trackNote = s.track === 'agent' ? '🤖 Agent 任务库' : (s.track === 'all' ? '🌐 全量透视' : '🌟 IDE 官方记忆');
-          utils.showToast(`🌌 宏观全宇宙已载入 [${trackNote}]：共 ${res.galaxies.length} 个星系，${allMemories.length} 篇切片`);
+          const trackNote = s.track === 'agent' ? 'Agent 任务库' : (s.track === 'all' ? '全量透视' : 'IDE 官方记忆');
+          utils.showToast(`宏观全宇宙已载入 [${trackNote}]：共 ${res.galaxies.length} 个星系，${allMemories.length} 篇切片`);
         }
       }
     } catch (err) {
@@ -235,9 +237,6 @@ window.QM.app = (function() {
     }
   }
 
-  /**
-   * 顶部星系导航器切换：支持全景俯瞰或平滑运镜飞入具体星系
-   */
   function switchGalaxy(targetKey) {
     const { state: stateCenter, topology, sidebar, cards, drawer, utils } = window.QM;
     const s = stateCenter.state;
@@ -257,7 +256,7 @@ window.QM.app = (function() {
       if (sidebar?.render) sidebar.render();
       if (cards?.renderUI) cards.renderUI();
       if (utils?.showToast) {
-        utils.showToast('🌌 摄像机已拉远至宏观全宇宙视野');
+        utils.showToast('摄像机已拉远至宏观全宇宙视野');
       }
     } else {
       s.activeGalaxyId = targetKey;
@@ -268,21 +267,19 @@ window.QM.app = (function() {
       if (sidebar?.render) sidebar.render();
       if (cards?.renderUI) cards.renderUI();
       if (utils?.showToast && targetGalaxy) {
-        utils.showToast(`🚀 镜头已穿梭聚焦至星系：【${targetGalaxy.rawName || targetGalaxy.name}】(${targetGalaxy.count || 0} 篇切片)`);
+        const cleanName = utils.stripEmoji(targetGalaxy.rawName || targetGalaxy.name);
+        utils.showToast(`镜头已穿梭聚焦至星系：【${cleanName}】(${targetGalaxy.count || 0} 篇切片)`);
       }
     }
   }
 
-  /**
-   * 全宇宙增量安全原子落盘 (自动归类到各自所属星系物理目录)
-   */
   async function saveAllToDisk() {
     const { api, state: stateCenter, utils } = window.QM;
     const s = stateCenter.state;
 
     if (s.appMode !== 'pro') {
       if (utils?.showToast) {
-        utils.showToast('当前处于默认模式。请先在顶部导航栏切换至「⚡ 专业模式」后再同步落盘！', 'warn');
+        utils.showToast('当前处于默认模式。请先在顶部导航栏切换至「专业模式」后再同步落盘！', 'warn');
       }
       return;
     }
@@ -295,7 +292,6 @@ window.QM.app = (function() {
         return;
       }
 
-      // 按所属星系工程分组落盘
       const projMap = new Map();
       dirtyItems.forEach(m => {
         const pId = m.projectId || s.currentProject;
@@ -320,7 +316,7 @@ window.QM.app = (function() {
 
         if (utils?.showToast) {
           const unchangedNote = totalUnchanged > 0 ? `，${totalUnchanged} 篇无差异保持原样` : '';
-          utils.showToast(`💾 已成功原子落盘 ${totalWritten} 篇切片至对应星系${unchangedNote}，索引已同步！`, 'success');
+          utils.showToast(`已成功原子落盘 ${totalWritten} 篇切片至对应星系${unchangedNote}，索引已同步！`, 'success');
         }
       } catch (err) {
         if (utils?.showToast) {
@@ -337,7 +333,6 @@ window.QM.app = (function() {
   function bindUIEvents() {
     const { state: stateCenter, cards, topology, drawer, api, utils } = window.QM;
 
-    // 0. 版本切换 (国内版 / 国际版)
     utils.setupNavDropdown('edition-dd', async newEdition => {
       if (newEdition === stateCenter.state.edition) return;
       stateCenter.state.edition = newEdition;
@@ -345,10 +340,9 @@ window.QM.app = (function() {
         updateAccountOptions(serverContextCache, newEdition, null);
       }
       await loadUniverseData('all');
-      utils.showToast(`已切换至版本：${newEdition === 'cn' ? '🇨🇳 国内版 (Qoder CN)' : '🌐 国际版 (Qoder Global)'}`);
+      utils.showToast(`已切换至版本：${newEdition === 'cn' ? '国内版 (Qoder CN)' : '国际版 (Qoder Global)'}`);
     });
 
-    // 0.1 账号切换
     utils.setupNavDropdown('account-dd', async newAcc => {
       if (!newAcc || newAcc === stateCenter.state.account) return;
       stateCenter.state.account = newAcc;
@@ -356,14 +350,12 @@ window.QM.app = (function() {
       utils.showToast(`已切换至账号：${newAcc}`);
     });
 
-    // 0.2 记忆源轨道切换 (🌟 IDE 官方长期记忆 / 🤖 Agent 任务记忆 / 🌐 全量透视)
     utils.setupNavDropdown('track-dd', async newTrack => {
       if (newTrack === stateCenter.state.track) return;
       stateCenter.state.track = newTrack;
       await loadUniverseData('all');
     });
 
-    // 1. 运行模式切换 (默认模式 vs 专业模式)
     utils.setupNavDropdown('mode-dd', async newMode => {
       if (stateCenter.state.appMode === newMode) return;
       stateCenter.setAppMode(newMode);
@@ -376,7 +368,6 @@ window.QM.app = (function() {
       }
     });
 
-    // 2. 视图切换开关 (🧠 拓扑 / 🗂️ 卡片)
     const viewSwitch = document.getElementById('view-toggle-switch');
     if (viewSwitch) {
       viewSwitch.addEventListener('click', e => {
@@ -390,7 +381,6 @@ window.QM.app = (function() {
       });
     }
 
-    // 2.1 动态特效与静止节能切换
     const btnEffects = document.getElementById('btn-effects-toggle');
     if (btnEffects) {
       btnEffects.addEventListener('click', () => {
@@ -407,15 +397,14 @@ window.QM.app = (function() {
       });
     }
 
-    // 3. 星系视界导航器
     utils.setupNavDropdown('galaxy-dd', targetKey => switchGalaxy(targetKey));
 
     const btnRescan = document.getElementById('btn-rescan-projects');
     if (btnRescan) {
       btnRescan.addEventListener('click', async () => {
-        btnRescan.style.transform = 'rotate(180deg)';
-        await loadUniverseData('all');
-        setTimeout(() => { btnRescan.style.transform = ''; }, 350);
+        btnRescan.classList.add('is-spinning');
+        await loadUniverseData(stateCenter.state.activeGalaxyId || 'all');
+        setTimeout(() => btnRescan.classList.remove('is-spinning'), 560);
       });
     }
 
@@ -431,29 +420,48 @@ window.QM.app = (function() {
           }
         } catch (err) {
           if (utils?.showToast) {
-            utils.showToast(`打开目录失败: ${err.message}`);
+            utils.showToast(`打开目录失败: ${err.message}`, 'error');
           }
         }
       });
     }
 
-    // 4. 搜索框
     const searchBox = document.getElementById('search-box');
+    const searchWrap = document.getElementById('cmd-search-wrap');
+    const searchKbd = document.getElementById('search-kbd');
+    if (searchKbd && /Mac|iPhone|iPad/i.test(navigator.platform || '')) {
+      searchKbd.textContent = 'Cmd K';
+    }
+
     if (searchBox) {
       searchBox.addEventListener('input', e => {
-        stateCenter.state.searchQuery = e.target.value.trim();
+        const val = e.target.value.trim();
+        searchWrap?.classList.toggle('has-value', val.length > 0);
+        stateCenter.state.searchQuery = val;
         if (cards?.renderUI) cards.renderUI();
         if (topology?.requestRender) topology.requestRender();
       });
+      searchBox.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          if (searchBox.value) {
+            searchBox.value = '';
+            searchWrap?.classList.remove('has-value');
+            stateCenter.state.searchQuery = '';
+            if (cards?.renderUI) cards.renderUI();
+            if (topology?.requestRender) topology.requestRender();
+          } else {
+            searchBox.blur();
+          }
+        }
+      });
     }
 
-    // 5. 排序选择 (使用全局统一下拉框)
     utils.setupNavDropdown('sort-dd', newSort => {
       stateCenter.state.sortBy = newSort;
       if (cards?.renderUI) cards.renderUI();
     });
 
-    // 6. 新建与保存
     const newCardBtn = document.getElementById('new-card-btn');
     if (newCardBtn) {
       newCardBtn.addEventListener('click', () => {
@@ -464,29 +472,27 @@ window.QM.app = (function() {
     const saveAllBtn = document.getElementById('save-all-btn');
     if (saveAllBtn) saveAllBtn.addEventListener('click', () => saveAllToDisk());
 
-    // 7. 抽屉内部控制
     const closeDrawerBtn = document.getElementById('close-drawer');
     const cancelDrawerBtn = document.getElementById('drawer-cancel-btn');
     const saveDrawerBtn = document.getElementById('drawer-save-btn');
     if (closeDrawerBtn) {
       closeDrawerBtn.addEventListener('click', () => {
-        if (drawer?.closeDrawer) drawer.closeDrawer();
-        if (topology?.deselectFocus) topology.deselectFocus();
+        drawer?.closeDrawer?.();
+        topology?.deselectFocus?.();
       });
     }
     if (cancelDrawerBtn) {
       cancelDrawerBtn.addEventListener('click', () => {
-        if (drawer?.closeDrawer) drawer.closeDrawer();
-        if (topology?.deselectFocus) topology.deselectFocus();
+        drawer?.closeDrawer?.();
+        topology?.deselectFocus?.();
       });
     }
     if (saveDrawerBtn) {
       saveDrawerBtn.addEventListener('click', () => {
-        if (drawer?.saveCurrentDrawer) drawer.saveCurrentDrawer();
+        drawer?.saveCurrentDrawer?.();
       });
     }
 
-    // 8. 更多菜单与 MEMORY.md 预览弹窗
     const moreMenuBtn = document.getElementById('more-menu-btn');
     const moreMenu = document.getElementById('more-menu');
     const moreDropdown = document.getElementById('more-dropdown');
@@ -495,7 +501,6 @@ window.QM.app = (function() {
         e.stopPropagation();
         const willShow = !moreMenu.classList.contains('show');
         if (willShow) {
-          // 打开更多菜单时，瞬间关闭所有 nav-dd
           document.querySelectorAll('.nav-dd-menu').forEach(m => m.classList.add('nav-dd-closed-fast'));
         }
         moreMenu.classList.toggle('show');
@@ -505,11 +510,9 @@ window.QM.app = (function() {
       });
       if (moreDropdown) {
         moreDropdown.addEventListener('mouseleave', () => {
-          // 快速收起，不再滞留 500ms
           moreMenu.classList.remove('show');
         });
         moreDropdown.addEventListener('mouseenter', () => {
-          // 进入时立刻关闭其他下拉框
           document.querySelectorAll('.nav-dd-menu').forEach(m => m.classList.add('nav-dd-closed-fast'));
         });
       }
@@ -528,15 +531,21 @@ window.QM.app = (function() {
       });
     }
 
-    // 快捷键支持
     window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchBox?.focus();
+        searchBox?.select();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         saveAllToDisk();
       } else if (e.key === 'Escape') {
-        if (drawer?.closeDrawer) drawer.closeDrawer();
+        if (document.querySelector('dialog[open]')) return;
+        drawer?.closeDrawer?.();
         if (indexModal) indexModal.classList.add('hidden');
-        if (topology?.deselectFocus) topology.deselectFocus();
+        topology?.deselectFocus?.();
       }
     });
   }
@@ -555,10 +564,8 @@ window.QM.app = (function() {
   };
 })();
 
-// 向下兼容旧调用
 window.QM_APP = window.QM.app;
 
-// 页面加载完成后启动应用
 window.addEventListener('DOMContentLoaded', () => {
   window.QM.app.initApp();
 });

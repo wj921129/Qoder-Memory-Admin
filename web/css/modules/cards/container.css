@@ -1,172 +1,182 @@
 /* ========================================================
-   Qoder Memory Visualizer - 知识卡片流视图容器与控制条
+   Qoder Memory Topology Console - Cards Stage & Controls
+   知识卡片流舞台容器 · 分类过滤条 · 排序与批量操作控制栏
    ======================================================== */
 
-/* ========== 卡片视图外层视界 ========== */
-/** 知识卡片流全屏容器：静态渐变底，已完全遮蔽底层画布 */
 #cards-container {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  background: radial-gradient(ellipse 120% 80% at 50% 0%, #0d1424 0%, var(--bg-canvas) 72%);
   overflow: hidden;
-  z-index: 10;
 }
 
-/* ========== 官方四大分类快捷过滤条 ========== */
-/** 官方快捷分类横幅控制条（底为静态渐变，无需 backdrop-filter）*/
 .official-tabs-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: rgba(var(--neutral-rgb), 0.04);
+  gap: 7px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--hairline);
   overflow-x: auto;
   flex-shrink: 0;
 }
-/** 分类切换胶囊按钮 (Filter Pill) */
+
 .official-tab {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 15px;
-  border-radius: var(--rounded-full);
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-muted);
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-silver);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: var(--transition-smooth);
   white-space: nowrap;
-}
-/** 分类胶囊悬停 */
-.official-tab:hover {
-  background: rgba(var(--accent-rgb), 0.14);
-  color: var(--text-bright);
-  border-color: rgba(var(--accent-rgb), 0.42);
-  transform: translateY(-1px);
-}
-.official-tab:active {
-  transform: translateY(0) scale(0.97);
-}
-/** 分类胶囊激活态：强调色浅底 + 高对比文字 */
-.official-tab.active {
-  background: rgba(var(--accent-rgb), 0.2);
-  color: var(--accent-hi);
-  border-color: rgba(var(--accent-rgb), 0.55);
-  font-weight: 600;
-}
-/** 分类胶囊数量统计小徽章 */
-.official-tab .tab-badge {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: var(--rounded-full);
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid var(--chip-border);
-  color: inherit;
+  flex: none;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
-/* ========== 视图控制与排序条 ========== */
-/** 视图控制与统计信息条 */
+.official-tab:hover {
+  background: rgba(var(--aurora-cyan-rgb), 0.09);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.42);
+  color: var(--text-starlight);
+  transform: translateY(-1px);
+}
+
+.official-tab:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+.official-tab.active {
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(var(--aurora-cyan-rgb), 0.20) 0%,
+    rgba(var(--nebula-indigo-rgb), 0.16) 100%
+  );
+  border-color: rgba(var(--aurora-cyan-rgb), 0.56);
+  color: var(--text-starlight);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.official-tab .tab-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+.official-tab.active .tab-badge {
+  color: var(--aurora-cyan);
+}
+
+/* ========== 统计与排序控制条 ========== */
 .view-control-bar {
   height: 44px;
-  padding: 0 20px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--hairline);
-  background: rgba(var(--neutral-rgb), 0.025);
+  background: rgba(255, 255, 255, 0.015);
   position: relative;
   z-index: 20;
+  flex-shrink: 0;
 }
-/** 左侧全选、统计与批量操作组 */
+
 .view-stats-group {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
 .cards-select-all-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
   color: var(--text-main);
   cursor: pointer;
   user-select: none;
 }
+
 .cards-select-all-label input {
   cursor: pointer;
-  accent-color: var(--accent);
+  accent-color: var(--aurora-cyan);
 }
-/** 记忆数量统计展示 */
+
 .view-stats {
   font-size: 12px;
-  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-silver);
 }
-/** 排序与折叠控制操作区 */
+
 .view-actions {
   display: flex;
   align-items: center;
   gap: 10px;
   position: relative;
 }
-/** 统一折叠/展开按钮 */
-.btn-collapse-toggle-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  padding: 3px 9px;
-  white-space: nowrap;
-}
-/** 排序提示文本标签 */
+
 .sort-label {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
-/** 卡片流排序统一下拉框微调 */
+
 .sort-dd .nav-dd-btn {
-  min-width: 125px;
+  min-width: 126px;
 }
 
-/* ========== 卡片内容滚动区 ========== */
-/** 卡片流垂直滚动区 */
+/* ========== 卡片列表滚动容器 ========== */
 .cards-scroll-wrap {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 20px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 18px;
 }
-/** 空结果提示（取代原内联样式）*/
+
 .cards-empty {
   grid-column: 1 / -1;
   text-align: center;
-  padding: 60px 0;
-  color: var(--text-muted);
+  padding: 64px 20px;
+  color: var(--text-silver);
 }
+
 .cards-empty p:first-child {
-  font-size: 15px;
-  margin-bottom: 8px;
-  color: var(--text-main);
+  font-size: 14.5px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--text-starlight);
 }
+
 .cards-empty p:last-child {
   font-size: 12px;
+  color: var(--text-muted);
 }
-/** 分页载入更多控制条（取代原内联样式）*/
+
 .cards-more {
   grid-column: 1 / -1;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 14px;
-  padding: 20px 0;
-  background: rgba(var(--neutral-rgb), 0.04);
-  border: 1px dashed var(--chip-border);
-  border-radius: var(--rounded-lg);
+  gap: 12px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
 }
+
 .cards-more-hint {
-  color: var(--text-muted);
-  font-size: 12.5px;
+  color: var(--text-silver);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

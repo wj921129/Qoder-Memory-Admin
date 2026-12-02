@@ -1,6 +1,6 @@
 /**
- * Qoder Memory Visualizer - 抽屉编辑控制器与 CRUD 交互 (Drawer Module)
- * 职责：核心内容优先展示、规约元数据按需折叠、Markdown 优雅预览、物理删除闭环
+ * Qoder Memory Topology Console - 抽屉编辑控制器与 CRUD 交互 (Drawer Module)
+ * 职责：保留完整表单编辑与元数据折叠仓、Markdown 预览、原子删除闭环
  */
 window.QM = window.QM || {};
 
@@ -22,16 +22,13 @@ window.QM.drawer = (function() {
 
   function setMetaSectionCollapsed(collapsed) {
     const metaSec = document.getElementById('drawer-meta-section');
-    const arrowEl = document.getElementById('meta-toggle-arrow');
+    const metaToggle = document.getElementById('drawer-meta-toggle');
+    const toggleText = document.getElementById('meta-toggle-text');
     if (!metaSec) return;
 
-    if (collapsed) {
-      metaSec.classList.add('is-collapsed');
-      if (arrowEl) arrowEl.innerText = '▸ 点击展开';
-    } else {
-      metaSec.classList.remove('is-collapsed');
-      if (arrowEl) arrowEl.innerText = '▾ 收起配置';
-    }
+    metaSec.classList.toggle('is-collapsed', collapsed);
+    if (metaToggle) metaToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (toggleText) toggleText.innerText = collapsed ? '展开' : '收起';
   }
 
   function updateMetaSummary(item) {
@@ -40,7 +37,7 @@ window.QM.drawer = (function() {
     const cat = item.category || 'common';
     const type = item.type || 'project';
     const kwCount = (item.keywords || []).length;
-    pill.innerText = `${cat} · ${type}${kwCount > 0 ? ` · 🏷️ ${kwCount}` : ''}`;
+    pill.innerText = `${cat} · ${type}${kwCount > 0 ? ` · ${kwCount} 标签` : ''}`;
     pill.title = `分类: ${cat} | 类型: ${type} | 关键词: ${kwCount} 个`;
   }
 
@@ -48,19 +45,16 @@ window.QM.drawer = (function() {
     if (isEventsBound) return;
     isEventsBound = true;
 
-    // 1. 折叠卡片点击展开/收起
     const metaToggle = document.getElementById('drawer-meta-toggle');
     if (metaToggle) {
       metaToggle.addEventListener('click', () => {
         const metaSec = document.getElementById('drawer-meta-section');
         if (metaSec) {
-          const isCurrentlyCollapsed = metaSec.classList.contains('is-collapsed');
-          setMetaSectionCollapsed(!isCurrentlyCollapsed);
+          setMetaSectionCollapsed(!metaSec.classList.contains('is-collapsed'));
         }
       });
     }
 
-    // 2. 一键复制正文 Markdown
     const btnCopy = document.getElementById('btn-copy-drawer-content');
     if (btnCopy) {
       btnCopy.addEventListener('click', () => {
@@ -71,14 +65,13 @@ window.QM.drawer = (function() {
           return;
         }
         navigator.clipboard.writeText(text).then(() => {
-          window.QM.utils?.showToast('📋 已成功复制正文 Markdown 到剪贴板！', 'success');
+          window.QM.utils?.showToast('已成功复制正文 Markdown 到剪贴板！', 'success');
         }).catch(() => {
           window.QM.utils?.showToast('复制失败，请手动选择复制', 'error');
         });
       });
     }
 
-    // 3. 抽屉内删除按钮
     const btnDelete = document.getElementById('drawer-delete-btn');
     if (btnDelete) {
       btnDelete.addEventListener('click', () => {
@@ -87,6 +80,13 @@ window.QM.drawer = (function() {
         }
       });
     }
+
+    window.QM.state?.on?.('app-mode-changed', () => {
+      if (!drawerEl()?.classList.contains('open')) return;
+      if (currentActiveItemId) {
+        openDrawer(currentActiveItemId);
+      }
+    });
   }
 
   function setDrawerOpen(isOpen) {
@@ -99,7 +99,8 @@ window.QM.drawer = (function() {
 
   function openDrawer(id) {
     bindDrawerStaticEvents();
-    const { memories, isEditMode, currentProject, currentProjectScope } = window.QM.state.state;
+    const { memories, currentProject, currentProjectScope } = window.QM.state.state;
+    const { stripEmoji, icon } = window.QM.utils;
     const item = memories.find(m => m.id === id);
     if (!item) return;
 
@@ -113,50 +114,46 @@ window.QM.drawer = (function() {
     const deleteBtn = document.getElementById('drawer-delete-btn');
 
     if (scopeSubEl) {
-      const showScope = (item.projectScope === 'global' || currentProjectScope === 'global')
-        ? '作用范围：🌐 全局 (Global Scope)'
-        : `作用范围：📁 当前工程 (${item.projectName || item.projectId || currentProject})`;
-      scopeSubEl.innerText = showScope;
+      const cleanProj = stripEmoji(item.projectName || item.projectId || currentProject);
+      scopeSubEl.innerText = (item.projectScope === 'global' || currentProjectScope === 'global')
+        ? '作用范围：全局 (Global Scope)'
+        : `作用范围：当前工程 (${cleanProj})`;
     }
 
-    // 控制删除按钮：具体记忆切片展示删除按钮，支持安全维护
     if (deleteBtn) {
       deleteBtn.style.display = 'inline-flex';
-      deleteBtn.innerText = '🗑️ 删除此记忆';
+      deleteBtn.innerHTML = `${icon('trash', 'qm-icon-sm')}<span>删除此记忆</span>`;
     }
 
     const isPro = window.QM.state.state.appMode === 'pro';
 
     if (isPro) {
-      if (titleEl) titleEl.innerText = "编辑记忆卡片";
+      if (titleEl) titleEl.innerText = '编辑记忆卡片';
       if (noticeEl) noticeEl.style.display = 'none';
-      if (saveBtn) saveBtn.style.display = 'inline-block';
-      if (cancelBtn) cancelBtn.innerText = "取消";
+      if (saveBtn) saveBtn.style.display = 'inline-flex';
+      if (cancelBtn) cancelBtn.innerText = '取消';
       if (drawer) drawer.classList.remove('is-readonly');
       setDrawerInputsDisabled(false);
     } else {
-      if (titleEl) titleEl.innerText = "查阅记忆切片";
+      if (titleEl) titleEl.innerText = '查阅记忆切片';
       if (noticeEl) noticeEl.style.display = 'none';
       if (saveBtn) saveBtn.style.display = 'none';
-      if (cancelBtn) cancelBtn.innerText = "关闭";
+      if (cancelBtn) cancelBtn.innerText = '关闭';
       if (drawer) drawer.classList.add('is-readonly');
       setDrawerInputsDisabled(true);
     }
 
-    // 填充核心字段
     document.getElementById('edit-id').value = item.id;
     document.getElementById('edit-name').value = item.name || '';
     document.getElementById('edit-description').value = item.description || '';
     document.getElementById('edit-body').value = item.body || '';
 
-    // Markdown 预览渲染
     const previewEl = document.getElementById('drawer-body-preview');
     if (previewEl) {
       const renderFn = window.QM.utils?.renderMarkdown || (t => t);
       previewEl.innerHTML = renderFn(item.body || '*(暂无正文内容)*');
     }
 
-    // 填充高级配置折叠区字段
     document.getElementById('edit-filename').value = item.filename || '';
 
     const typeSelect = document.getElementById('edit-type');
@@ -184,12 +181,11 @@ window.QM.drawer = (function() {
       memories.forEach(other => {
         if (other.id !== item.id) {
           const isChained = (item.chains || []).includes(other.id);
-          chainSelect.add(new Option((isChained ? '✅ 已链向：' : '🔗 链向：') + other.name, other.id, false, isChained));
+          chainSelect.add(new Option((isChained ? '[已链向] ' : '链向：') + other.name, other.id, false, isChained));
         }
       });
     }
 
-    // 更新折叠摘要并默认折叠元数据，突出核心内容
     updateMetaSummary(item);
     setMetaSectionCollapsed(true);
 
@@ -205,6 +201,7 @@ window.QM.drawer = (function() {
     bindDrawerStaticEvents();
     currentActiveItemId = null;
     const { memories } = window.QM.state.state;
+    const { icon, stripEmoji } = window.QM.utils;
     const cat = node.categoryKey;
     const catMemories = memories.filter(m => m.category === cat);
     const drawer = drawerEl();
@@ -213,21 +210,22 @@ window.QM.drawer = (function() {
     const saveBtn = document.getElementById('drawer-save-btn');
     const cancelBtn = document.getElementById('drawer-cancel-btn');
     const deleteBtn = document.getElementById('drawer-delete-btn');
+    const cleanNodeName = stripEmoji(node.name);
 
     if (deleteBtn) deleteBtn.style.display = 'none';
 
-    if (titleEl) titleEl.innerText = `主题认知域 [${node.name}]`;
+    if (titleEl) titleEl.innerText = `主题认知域 [${cleanNodeName}]`;
     if (noticeEl) {
       noticeEl.style.display = 'flex';
-      noticeEl.innerHTML = `<span>📂 <strong>主题认知域查阅</strong>：当前展示该认知域基本信息及其下属 ${catMemories.length} 篇知识切片。</span>`;
+      noticeEl.innerHTML = `${icon('layers', 'qm-icon-sm')}<span><strong>主题认知域查阅</strong>：当前展示该认知域基本信息及其下属 ${catMemories.length} 篇知识切片。</span>`;
     }
     if (saveBtn) saveBtn.style.display = 'none';
-    if (cancelBtn) cancelBtn.innerText = "关闭";
+    if (cancelBtn) cancelBtn.innerText = '关闭';
     if (drawer) drawer.classList.add('is-readonly');
     setDrawerInputsDisabled(true);
 
     document.getElementById('edit-id').value = node.id;
-    document.getElementById('edit-name').value = `主题认知域: ${node.name}`;
+    document.getElementById('edit-name').value = `主题认知域: ${cleanNodeName}`;
     document.getElementById('edit-filename').value = `${cat}/ (认知域目录)`;
 
     const catSelect = document.getElementById('edit-category-select');
@@ -252,10 +250,10 @@ window.QM.drawer = (function() {
     const chainSelect = document.getElementById('edit-chain-target');
     if (chainSelect) {
       chainSelect.innerHTML = `<option value="">-- 当前认知域包含 ${catMemories.length} 篇记忆 --</option>`;
-      catMemories.forEach(m => chainSelect.add(new Option('📄 ' + m.name, m.id)));
+      catMemories.forEach(m => chainSelect.add(new Option(m.name, m.id)));
     }
 
-    const bodyText = `# 主题认知域：${node.name} (${cat})
+    const bodyText = `# 主题认知域：${cleanNodeName} (${cat})
 
 - **汇聚记忆切片**：共 ${catMemories.length} 篇
 - **高频语义关键词**：${allKeywords.join('、') || '暂无'}
@@ -281,11 +279,11 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     bindDrawerStaticEvents();
     currentActiveItemId = null;
     const { memories, currentProject } = window.QM.state.state;
+    const { icon, stripEmoji } = window.QM.utils;
     const effectiveProject = node.galaxyId || currentProject;
-    // 聚焦所选星系自身的记忆切片（离线兜底全量）
     const scopedMemories = memories.filter(m => (m.projectId || m.galaxyId) === node.galaxyId);
     const galaxyMemories = scopedMemories.length > 0 ? scopedMemories : memories;
-    const scopedName = node.name || node.galaxyId || effectiveProject;
+    const scopedName = stripEmoji(node.name || node.galaxyId || effectiveProject);
     const drawer = drawerEl();
     const titleEl = document.getElementById('drawer-title');
     const noticeEl = document.getElementById('drawer-readonly-notice');
@@ -295,22 +293,22 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
 
     if (deleteBtn) deleteBtn.style.display = 'none';
 
-    if (titleEl) titleEl.innerText = `项目意图枢纽 [${node.name}]`;
+    if (titleEl) titleEl.innerText = `项目意图枢纽 [${scopedName}]`;
     if (noticeEl) {
       noticeEl.style.display = 'flex';
-      noticeEl.innerHTML = `<span>🌟 <strong>全局意图枢纽</strong>：当前项目的核心语义源，承载全域认知引力中心。</span>`;
+      noticeEl.innerHTML = `${icon('orbit', 'qm-icon-sm')}<span><strong>全局意图枢纽</strong>：当前项目的核心语义源，承载全域认知引力中心。</span>`;
     }
     if (saveBtn) saveBtn.style.display = 'none';
-    if (cancelBtn) cancelBtn.innerText = "关闭";
+    if (cancelBtn) cancelBtn.innerText = '关闭';
     if (drawer) drawer.classList.add('is-readonly');
     setDrawerInputsDisabled(true);
 
     const categoriesFound = new Set(galaxyMemories.map(m => m.category).filter(Boolean));
     const allKeywords = Array.from(new Set(galaxyMemories.flatMap(m => m.keywords || [])));
 
-    document.getElementById('edit-id').value = "core-root";
+    document.getElementById('edit-id').value = 'core-root';
     document.getElementById('edit-name').value = `全局意图枢纽: ${scopedName}`;
-    document.getElementById('edit-filename').value = "MEMORY.md (根意图索引)";
+    document.getElementById('edit-filename').value = 'MEMORY.md (根意图索引)';
 
     const catSelect = document.getElementById('edit-category-select');
     const customInput = document.getElementById('edit-category-custom');
@@ -356,7 +354,7 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     currentActiveItemId = null;
     const { appMode, memories, currentProject, currentProjectScope } = window.QM.state.state;
     if (appMode !== 'pro') {
-      window.QM.utils?.showToast('当前处于默认模式。请先在顶部导航栏切换至「⚡ 专业模式」后再新建记忆！', 'warn');
+      window.QM.utils?.showToast('当前处于默认模式。请先在顶部导航栏切换至「专业模式」后再新建记忆！', 'warn');
       return;
     }
 
@@ -369,10 +367,10 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
 
     if (deleteBtn) deleteBtn.style.display = 'none';
 
-    if (titleEl) titleEl.innerText = "新建记忆卡片";
+    if (titleEl) titleEl.innerText = '新建记忆卡片';
     if (noticeEl) noticeEl.style.display = 'none';
-    if (saveBtn) saveBtn.style.display = 'inline-block';
-    if (cancelBtn) cancelBtn.innerText = "取消";
+    if (saveBtn) saveBtn.style.display = 'inline-flex';
+    if (cancelBtn) cancelBtn.innerText = '取消';
     if (drawer) drawer.classList.remove('is-readonly');
     setDrawerInputsDisabled(false);
 
@@ -380,21 +378,21 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     const scopeSubEl = document.getElementById('drawer-scope-sub');
     if (scopeSubEl) {
       scopeSubEl.innerText = isGlobal
-        ? '作用范围：🌐 全局 (Global Scope)'
-        : `作用范围：📁 当前工程 (${currentProject})`;
+        ? '作用范围：全局 (Global Scope)'
+        : `作用范围：当前工程 (${currentProject})`;
     }
 
-    document.getElementById('edit-id').value = "";
-    document.getElementById('edit-name').value = "";
-    document.getElementById('edit-filename').value = "";
+    document.getElementById('edit-id').value = '';
+    document.getElementById('edit-name').value = '';
+    document.getElementById('edit-filename').value = '';
     const typeSelect = document.getElementById('edit-type');
     if (typeSelect) typeSelect.value = isGlobal ? 'user' : 'project';
-    document.getElementById('edit-category-select').value = isGlobal ? "user_behavior" : "common_pitfalls_experience";
+    document.getElementById('edit-category-select').value = isGlobal ? 'user_behavior' : 'common_pitfalls_experience';
     document.getElementById('edit-category-custom').style.display = 'none';
-    document.getElementById('edit-source').value = "manual";
-    document.getElementById('edit-description').value = "";
-    document.getElementById('edit-keywords').value = "";
-    document.getElementById('edit-body').value = "";
+    document.getElementById('edit-source').value = 'manual';
+    document.getElementById('edit-description').value = '';
+    document.getElementById('edit-keywords').value = '';
+    document.getElementById('edit-body').value = '';
 
     const previewEl = document.getElementById('drawer-body-preview');
     if (previewEl) previewEl.innerHTML = '';
@@ -403,19 +401,17 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     if (chainSelect) {
       chainSelect.innerHTML = '<option value="">-- 选择要建立链式关联的目标记忆 --</option>';
       memories.forEach(other => {
-        chainSelect.add(new Option('🔗 链向：' + other.name, other.id));
+        chainSelect.add(new Option('链向：' + other.name, other.id));
       });
     }
 
-    updateMetaSummary({ category: isGlobal ? "user_behavior" : "common_pitfalls_experience", type: isGlobal ? 'user' : 'project', keywords: [] });
-    // 新建卡片时允许展开配置以便设定文件名或分类
+    updateMetaSummary({ category: isGlobal ? 'user_behavior' : 'common_pitfalls_experience', type: isGlobal ? 'user' : 'project', keywords: [] });
     setMetaSectionCollapsed(false);
 
     setDrawerOpen(true);
     document.getElementById('edit-name').focus();
   }
 
-  // 改名后同步磁盘定位，避免写回旧文件名
   function retargetDiskPath(item, newFilename) {
     if (!item.diskPath) return;
     const sep = item.diskPath.includes('\\') ? '\\' : '/';
@@ -458,13 +454,12 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     if (id) {
       const item = state.memories.find(m => m.id === id);
       if (item) {
-        // IDE 原生库的分类由物理子目录承载，改类等于搬家文件，本节暂不支持，回滚避免静默失效
         if (item.storeType === 'ide' && category !== item.category) {
-          window.QM.utils?.showToast('⚠️ IDE 记忆库的分类等同物理子目录，本轮不支持在此改类，已保留原分类', 'warn');
+          window.QM.utils?.showToast('IDE 记忆库的分类等同物理子目录，本轮不支持在此改类，已保留原分类', 'warn');
           category = item.category;
         }
         if (item.storeType === 'ide' && item.rawFormat === 'ide' && type !== item.type) {
-          window.QM.utils?.showToast('⚠️ 该切片的认知域由目录名决定，官方无 type 字段，已保留原分类推导', 'warn');
+          window.QM.utils?.showToast('该切片的认知域由目录名决定，官方无 type 字段，已保留原分类推导', 'warn');
           type = item.type;
         }
 
@@ -484,7 +479,7 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
         }
         item.dirty = true;
       }
-      window.QM.utils?.showToast('记忆切片已更新， Ctrl + S 落盘', 'success');
+      window.QM.utils?.showToast('记忆切片已更新，Ctrl + S 落盘', 'success');
     } else {
       const targetProjId = state.activeGalaxyId || (state.galaxies && state.galaxies[0] ? state.galaxies[0].id : state.currentProject);
       const targetGalaxy = (state.galaxies || []).find(g => g.id === targetProjId);
@@ -544,14 +539,15 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
 
   async function deleteCard(id) {
     const { isServerMode, currentProject, memories } = window.QM.state.state;
+    const { stripEmoji } = window.QM.utils;
     const item = memories.find(m => m.id === id);
     if (!item) return;
 
-    const targetProjName = item.projectName || item.projectId || currentProject;
+    const targetProjName = stripEmoji(item.projectName || item.projectId || currentProject);
     const confirmed = await window.QM.utils.confirmDialog({
       title: '删除记忆切片',
       message: `确定彻底删除“${item.name}”吗？\n文件：${item.filename} [所属工程: ${targetProjName}]\n\n此操作将从物理磁盘中彻底删除该 Markdown 文件并自动更新 MEMORY.md 索引，不可撤回！`,
-      icon: '🗑️',
+      iconName: 'trash',
       confirmText: '彻底删除'
     });
     if (!confirmed) return;
@@ -564,7 +560,7 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
         await window.QM.api.deleteMemory(targetProj, id, item.filename);
         window.QM.state.setDirty(false);
         applyLocalDeletions(deletedSet);
-        window.QM.utils?.showToast(`🗑️ 已从磁盘彻底删除 ${item.filename} 并刷新索引！`, 'success');
+        window.QM.utils?.showToast(`已从磁盘彻底删除 ${item.filename} 并刷新索引！`, 'success');
         return;
       } catch (err) {
         console.error('[Delete] 服务端删除失败:', err.message);
@@ -573,10 +569,9 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
       }
     }
 
-    // 离线模式降级处理
     window.QM.state.setDirty(true);
     applyLocalDeletions(deletedSet);
-    window.QM.utils?.showToast(`已删除记忆条目 (离线态)`, 'success');
+    window.QM.utils?.showToast('已删除记忆条目 (离线态)', 'success');
   }
 
   async function batchDeleteCards(ids = []) {
@@ -591,7 +586,7 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
     const confirmed = await window.QM.utils.confirmDialog({
       title: `批量删除记忆切片 (${targets.length} 篇)`,
       message: `确定彻底删除以下 ${targets.length} 篇记忆切片吗？\n\n${previewNames}${moreHint}\n\n此操作将从物理磁盘中彻底删除对应 Markdown 文件并自动更新 MEMORY.md 索引，不可撤回！`,
-      icon: '🗑️',
+      iconName: 'trash',
       confirmText: `彻底删除 (${targets.length} 篇)`
     });
     if (!confirmed) return;
@@ -610,7 +605,7 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
         window.QM.state.setDirty(false);
         window.QM.cards?.clearSelection?.();
         applyLocalDeletions(targetIdSet);
-        window.QM.utils?.showToast(`🗑️ 已批量删除 ${targets.length} 篇记忆切片并刷新索引！`, 'success');
+        window.QM.utils?.showToast(`已批量删除 ${targets.length} 篇记忆切片并刷新索引！`, 'success');
         return;
       } catch (err) {
         console.error('[Batch Delete] 服务端批量删除失败:', err.message);
@@ -619,7 +614,6 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
       }
     }
 
-    // 离线模式降级处理
     window.QM.state.setDirty(true);
     window.QM.cards?.clearSelection?.();
     applyLocalDeletions(targetIdSet);
@@ -638,5 +632,4 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
   };
 })();
 
-// 向下兼容旧调用
 window.QM_DRAWER = window.QM.drawer;

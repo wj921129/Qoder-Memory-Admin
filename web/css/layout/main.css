@@ -1,35 +1,60 @@
 /* ========================================================
-   Qoder Memory Visualizer - 主体工作区容器骨架
+   Qoder Memory Topology Console - Fullscreen Spatial Stage
+   100vw x 100vh 全屏画布舞台与克制深空星云氛围光斑
    ======================================================== */
 
-/* ========== 主体视界容器 ========== */
-/** 主视界双栏布局容器 */
 main {
-  flex: 1;
-  display: flex;
-  height: calc(100vh - 58px);
-  overflow: hidden;
   position: relative;
-  background-color: var(--bg-canvas);
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  background: transparent;
 }
 
-/** 中间核心业务视界渲染区 */
 #content-area {
-  flex: 1;
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
-/* ========== 深空全景微光装饰层 ========== */
-/** 深空宇宙环境光晕：单一冷调，不叠加装饰网格以免干扰卡片正文阅读 */
+/* 深空星云氛围光斑 (Ambient Nebula Glow) */
 .cosmic-glow-bg {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  background-image:
-    radial-gradient(ellipse 70% 50% at 22% 12%, rgba(var(--accent-rgb), 0.06) 0%, transparent 68%),
-    radial-gradient(ellipse 60% 60% at 86% 88%, rgba(var(--accent-deep-rgb), 0.08) 0%, transparent 72%);
+  background:
+    radial-gradient(ellipse 52% 44% at 24% 22%, rgba(var(--aurora-cyan-rgb), 0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 48% 50% at 78% 76%, rgba(var(--nebula-indigo-rgb), 0.12) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 36% at 62% 20%, rgba(var(--nebula-violet-rgb), 0.08) 0%, transparent 68%);
+}
+
+/* 非拓扑视图悬浮舞台容器 */
+.stage-panel {
+  position: absolute;
+  top: var(--top-clearance);
+  left: var(--left-clearance);
+  right: var(--space-edge);
+  bottom: var(--space-edge);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage-surface {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-island);
+  background: rgba(10, 15, 26, 0.68);
+  overflow: hidden;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --sidebar-width: 220px;
+  }
 }

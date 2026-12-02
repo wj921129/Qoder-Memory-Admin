@@ -1,60 +1,27 @@
 /* ========================================================
-   Qoder Memory Visualizer - 引力拓扑图例指南浮层
+   Qoder Memory Topology Console - Floating Legend Island
+   左下角图例悬浮玻璃岛 (位于左侧边栏右侧留白区)
    ======================================================== */
 
-/* ========== 图例悬浮舱主体 (Sci-Fi Legend Terminal) ========== */
-/** 拓扑左下角毛玻璃图例悬浮仓 */
 .galaxy-legend {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  width: 310px;
-  background: var(--glass-bg-panel);
-  backdrop-filter: var(--glass-blur-lg);
-  -webkit-backdrop-filter: var(--glass-blur-lg);
-  border: 1px solid rgba(var(--accent-rgb), 0.18);
-  border-radius: var(--rounded-md);
-  padding: 9px 15px;
-  font-size: 11px;
-  color: var(--text-muted);
+  position: fixed;
+  bottom: var(--space-edge);
+  left: var(--left-clearance);
+  width: 318px;
+  max-width: calc(100dvw - var(--left-clearance) - 28px);
+  border-radius: var(--radius-island);
+  padding: 9px 14px;
+  font-size: 11.5px;
+  color: var(--text-silver);
   display: flex;
   flex-direction: column;
   pointer-events: auto;
-  z-index: 25;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  z-index: 30;
   cursor: pointer;
   transform-origin: bottom left;
-  transition: var(--transition-smooth);
-}
-/** 图例悬浮仓战术瞄准角标 (Top-Right & Bottom-Left) */
-.galaxy-legend::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 6px;
-  height: 6px;
-  border-top: 2px solid var(--accent);
-  border-right: 2px solid var(--accent);
-}
-.galaxy-legend::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: -2px;
-  width: 6px;
-  height: 6px;
-  border-bottom: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
-}
-/** 图例悬浮仓悬停高亮展开 */
-.galaxy-legend:hover {
-  border-color: rgba(var(--accent-rgb), 0.42);
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color var(--duration-fast) ease;
 }
 
-/* ========== 图例头部与折叠动效 ========== */
-/** 图例头部折叠触发条 */
 .legend-header {
   display: flex;
   align-items: center;
@@ -63,27 +30,34 @@
   user-select: none;
   cursor: pointer;
 }
-/** 图例头部标题 */
+
 .legend-header-title {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-main);
+  color: var(--text-starlight);
 }
-/** 图例头部折叠箭头 */
+
+.legend-header-title svg {
+  color: var(--aurora-cyan);
+}
+
 .legend-header-arrow {
-  font-size: 11px;
-  color: var(--accent);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-silver);
+  transition: transform var(--duration-base) var(--ease-spring), color var(--duration-fast) ease;
 }
-/** 图例悬停时箭头旋转 */
-.galaxy-legend:hover .legend-header-arrow {
+
+.galaxy-legend:hover .legend-header-arrow,
+.galaxy-legend:focus-within .legend-header-arrow,
+.galaxy-legend.is-pinned .legend-header-arrow {
   transform: rotate(180deg);
+  color: var(--aurora-cyan);
 }
-/** 图例折叠展开内容区 */
+
 .legend-content {
   max-height: 0;
   opacity: 0;
@@ -94,78 +68,86 @@
   margin-top: 0;
   padding-top: 0;
   border-top: 1px solid transparent;
-  transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, margin-top 0.3s ease, padding-top 0.3s ease, border-color 0.3s ease;
+  transition:
+    max-height var(--duration-slow) var(--ease-spring),
+    opacity var(--duration-base) ease,
+    margin-top var(--duration-base) ease,
+    padding-top var(--duration-base) ease,
+    border-color var(--duration-base) ease;
 }
-/** 图例展开内容显现 */
-.galaxy-legend:hover .legend-content {
-  max-height: 340px;
+
+.galaxy-legend:hover .legend-content,
+.galaxy-legend:focus-within .legend-content,
+.galaxy-legend.is-pinned .legend-content {
+  max-height: 320px;
   opacity: 1;
   margin-top: 10px;
   padding-top: 10px;
   border-top-color: var(--hairline);
 }
 
-/* ========== 图例条目与视觉标识 ========== */
-/** 单个图例展示行 */
 .legend-item {
   display: flex;
   align-items: center;
   gap: 9px;
   line-height: 1.4;
+  font-size: 11.5px;
+  color: var(--text-silver);
 }
-/** 图例圆形标识基类 */
+
 .legend-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 6px currentColor;
   flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
 }
-/** 全局意图枢纽橙黄发光圆点 */
+
 .legend-dot-hub {
   background: var(--viz-hub);
-  color: var(--viz-hub);
+  box-shadow: 0 0 0 2.5px rgba(var(--star-gold-rgb), 0.25);
 }
-/** 主题认知域青蓝发光圆点 */
+
 .legend-dot-domain {
   background: var(--viz-domain);
-  color: var(--viz-domain);
+  box-shadow: 0 0 0 2.5px rgba(var(--aurora-cyan-rgb), 0.25);
 }
-/** 记忆切片节点紫光圆点 */
+
 .legend-dot-unit {
   background: var(--viz-unit);
-  color: var(--viz-unit);
+  box-shadow: 0 0 0 2px rgba(var(--nebula-violet-rgb), 0.25);
 }
-/** 链式激活流绿色发光线段 */
+
 .legend-line-flow {
-  width: 20px;
-  height: 2px;
+  width: 18px;
+  height: 1.5px;
   background: var(--viz-flow);
-  box-shadow: 0 0 6px var(--viz-flow);
   display: inline-block;
   border-radius: 1px;
   flex-shrink: 0;
 }
-/** 认知引力轨道青蓝约束环线段 */
+
 .legend-line-orbit {
-  width: 20px;
-  height: 2px;
-  background: var(--viz-domain);
-  opacity: 0.55;
+  width: 18px;
+  height: 1px;
+  border-top: 1px dashed rgba(var(--aurora-cyan-rgb), 0.65);
   display: inline-block;
-  border-radius: 1px;
   flex-shrink: 0;
 }
-/** 图例底部交互提示小字 */
+
 .legend-tip {
-  margin-top: 4px;
-  padding-top: 6px;
+  margin-top: 2px;
+  padding-top: 8px;
   border-top: 1px solid var(--hairline);
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend-header-arrow,
+  .legend-content {
+    transition-duration: 0.01ms !important;
+  }
 }

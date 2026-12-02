@@ -1,55 +1,123 @@
 /* ========================================================
-   Qoder Memory Visualizer - 基础重置样式与滚动条美化
+   Qoder Memory Topology Console - Base Reset & Deep Space
    ======================================================== */
 
-/* ========== 盒模型与全局重置 ========== */
-/** 全局盒模型重置 */
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body {
   margin: 0;
   padding: 0;
-}
-
-/** 页面根容器与深空科技背景：单一冷调环境光，禁止第二色相 */
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-  background-color: var(--bg-main);
-  background-image:
-    radial-gradient(ellipse 90% 60% at 18% 0%, rgba(var(--accent-rgb), 0.07) 0%, transparent 62%),
-    radial-gradient(ellipse 70% 70% at 92% 100%, rgba(var(--accent-deep-rgb), 0.10) 0%, transparent 66%);
-  background-attachment: fixed;
-  color: var(--text-main);
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  user-select: none;
+  background-color: var(--bg-abyss);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  accent-color: var(--aurora-cyan);
 }
 
-/* ========== 通用工具类 ========== */
-/** 全局隐藏工具类 */
+/* 底层宇宙画布渐变 + 克制星云氛围光斑 */
+body {
+  position: relative;
+  background:
+    radial-gradient(ellipse 68% 55% at 16% 18%, rgba(var(--aurora-cyan-rgb), 0.11) 0%, transparent 66%),
+    radial-gradient(ellipse 64% 58% at 86% 82%, rgba(var(--nebula-indigo-rgb), 0.13) 0%, transparent 68%),
+    radial-gradient(ellipse 95% 95% at 50% 45%, var(--bg-indigo) 0%, var(--bg-abyss) 100%);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
 .hidden {
   display: none !important;
 }
 
-/* ========== 科技感细微滚动条 ========== */
-/** 滚动条基底尺寸 */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* 无障碍仅读屏可见工具类 */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
-/** 滚动条轨道底色 */
-::-webkit-scrollbar-track {
-  background: rgba(var(--neutral-rgb), 0.06);
+
+/* 全局线性矢量图标基础规范 (Lucide-style 1.5px stroke) */
+.qm-icon {
+  display: inline-block;
+  width: 1.12em;
+  height: 1.12em;
+  flex: none;
+  vertical-align: -0.18em;
+  pointer-events: none;
+  color: currentColor;
 }
-/** 滚动条微光滑块 */
-::-webkit-scrollbar-thumb {
-  background: rgba(var(--neutral-rgb), 0.24);
-  border-radius: var(--rounded-full);
-  transition: var(--transition-smooth);
+
+.qm-icon-sm {
+  width: 13px;
+  height: 13px;
 }
-/** 滚动条滑块悬停高亮 */
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--accent-rgb), 0.5);
+
+.qm-icon-md {
+  width: 15px;
+  height: 15px;
+}
+
+.qm-icon-lg {
+  width: 18px;
+  height: 18px;
+}
+
+/* 标准滚动条配置 (scrollbar-color + WebKit 降级隔离) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.28);
+    border-radius: var(--radius-pill);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--aurora-cyan-rgb), 0.52);
+  }
+}
+
+/* 全局键盘聚焦高对比光环 */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--aurora-cyan);
+  outline-offset: 2px;
 }

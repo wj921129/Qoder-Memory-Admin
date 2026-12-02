@@ -1,227 +1,287 @@
 /* ========================================================
-   Qoder Memory Visualizer - 左侧分类与标签侧边栏布局
+   Qoder Memory Topology Console - Floating Glass Sidebar
+   悬浮式左栏 · 去框化极简分类条目 · 2px 发光星轨 · 轻量胶囊标签云
    ======================================================== */
 
-/* ========== 侧边栏整体骨架 (Cyber Station Navigation Bay) ========== */
-/** 左侧毛玻璃分类过滤器容器 */
 #sidebar-filter {
-  width: 260px;
-  background: var(--glass-bg-panel);
-  backdrop-filter: var(--glass-blur-xl);
-  -webkit-backdrop-filter: var(--glass-blur-xl);
-  border-right: 1px solid rgba(var(--accent-rgb), 0.16);
-  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.5);
+  position: fixed;
+  top: var(--top-clearance);
+  left: var(--space-edge);
+  bottom: var(--space-edge);
+  width: var(--sidebar-width);
+  border-radius: var(--radius-island);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   user-select: text;
-  z-index: 20;
-  position: relative;
+  z-index: 35;
 }
-/** 侧边栏右侧垂直单色相渐变分隔轴 */
-#sidebar-filter::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 1px;
-  background: linear-gradient(180deg,
-    rgba(var(--accent-rgb), 0.34) 0%,
-    rgba(var(--accent-rgb), 0.16) 45%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-/** 侧边栏独立业务分区 */
+
 .sidebar-section {
-  padding: 15px;
-  border-bottom: 1px solid var(--hairline);
+  padding: 14px 12px;
 }
-/** 关键词云标签自适应撑满 */
+
+.sidebar-section + .sidebar-section {
+  border-top: 1px solid var(--hairline);
+}
+
 .sidebar-section-tags {
   flex: 1;
 }
-/** 区域分区标题排版 */
+
 .sidebar-section-title {
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--text-muted);
-  margin-bottom: 12px;
+  color: var(--text-silver);
+  padding: 0 8px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: relative;
-  padding-left: 9px;
 }
-/** 分区标题左侧装饰指示条 */
-.sidebar-section-title::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 11px;
-  background: var(--accent);
-  border-radius: 2px;
-}
-/** 官方分类总数统计高亮 */
-.official-cat-total-badge {
-  color: var(--accent-hi);
-  font-weight: 600;
-}
-/** 子分类统计数字弱化展示 */
-.subcat-total-badge {
-  color: var(--text-dim);
+
+.official-cat-total-badge,
+.subcat-total-badge,
+.tag-total-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
-/** 默认模式下隐藏底层物理子目录细分 */
+
+/* 默认模式下隐藏底层物理子目录细分 */
 body.mode-default .sidebar-section-subdirs {
   display: none !important;
 }
 
-/* ========== 官方四大分类体系 ========== */
-/** 官方分类交互项：少透光光学表面 */
-.official-cat-item {
+/* ========== 去框化分类列表 (官方大类 & 细分子目录共享视觉风格) ========== */
+.official-cat-list,
+.sidebar-section-subdirs #category-list {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 13px;
-  border-radius: var(--rounded-md);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-main);
-  cursor: pointer;
-  margin-bottom: 7px;
-  background: var(--surface-translucent);
-  border: 1px solid var(--surface-translucent-border);
-  transition: var(--transition-smooth);
-}
-/** 官方分类项悬停 */
-.official-cat-item:hover {
-  background: var(--surface-translucent-hover) !important;
-  border-color: var(--surface-translucent-border-hover);
-  color: var(--text-bright);
-  transform: translateX(4px);
-}
-/** 官方分类激活选中态 */
-.official-cat-item.active {
-  background: rgba(var(--accent-rgb), 0.18);
-  border-color: rgba(var(--accent-rgb), 0.5);
-  color: var(--accent-hi);
-  font-weight: 600;
-}
-/** 官方分类条目数量微标 */
-.official-cat-badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--rounded-full);
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-muted);
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* ========== 物理子目录与细分过滤 ========== */
-/** 细分子目录独立滚动区：限定最大高度收纳，超出后区域内滚动，严禁横向滑动栏 */
 .sidebar-section-subdirs #category-list {
-  max-height: 360px;
+  max-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
 }
-/** 细分子目录条目：与官方四大分类全面对齐少透光光学质感 */
+
+.official-cat-item,
 .cat-item {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 11px;
-  border-radius: var(--rounded-md);
-  font-size: 12px;
-  color: var(--text-main);
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px 8px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-silver);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
-  margin-bottom: 5px;
-  background: var(--surface-translucent);
-  border: 1px solid var(--surface-translucent-border);
-  transition: var(--transition-smooth);
-  max-width: 100%;
-  box-sizing: border-box;
+  transition:
+    color var(--duration-fast) ease,
+    background-color var(--duration-base) ease,
+    transform var(--duration-fast) var(--ease-spring);
 }
-/** 细分子目录文本：超出上限显示省略号 */
-.cat-item span:first-child {
+
+.cat-item {
+  font-size: 12px;
+  padding: 7px 10px 7px 12px;
+}
+
+/* 左侧 2px 发光星轨指示条 (仅激活态点亮) */
+.cat-active-rail {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--aurora-cyan), var(--nebula-indigo));
+  box-shadow: 0 0 10px rgba(var(--aurora-cyan-rgb), 0.65);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity var(--duration-base) ease,
+    transform var(--duration-base) var(--ease-spring);
+  pointer-events: none;
+}
+
+.cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  opacity: 0.85;
+  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) var(--ease-spring);
+}
+
+.cat-label {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-  margin-right: 8px;
-}
-/** 细分子目录悬停 */
-.cat-item:hover {
-  background: var(--surface-translucent-hover) !important;
-  border-color: var(--surface-translucent-border-hover);
-  color: var(--text-bright);
-  transform: translateX(2px);
-}
-/** 细分子目录选中激活态 */
-.cat-item.active {
-  background: rgba(var(--accent-rgb), 0.18) !important;
-  color: var(--accent-hi);
-  border-color: rgba(var(--accent-rgb), 0.5);
-  font-weight: 600;
-}
-/** 细分子目录统计微标 */
-.cat-count {
-  font-size: 11px;
-  padding: 2px 7px;
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-full);
-  color: var(--text-muted);
-  flex-shrink: 0;
 }
 
-/* ========== 高频语义关键词云 ========== */
-/** 分区空数据提示（取代原 JS 内联样式）*/
-.sidebar-empty-tip {
-  padding: 8px 12px;
+/* 右侧等宽字体轻量计数 (无方框包裹) */
+.cat-count-mono,
+.cat-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  color: var(--text-dim);
+  font-weight: 500;
+  color: var(--text-dim-silver);
+  margin-left: auto;
+  flex: none;
+  transition: color var(--duration-fast) ease;
 }
-/** 标签云流式布局容器 */
+
+.official-cat-item:hover,
+.cat-item:hover {
+  color: var(--text-starlight);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.official-cat-item:hover .cat-icon {
+  opacity: 1;
+}
+
+.official-cat-item:hover .cat-count-mono,
+.cat-item:hover .cat-count {
+  color: var(--text-silver);
+}
+
+.official-cat-item:active,
+.cat-item:active {
+  transform: scale(0.97);
+}
+
+/* 选中态：2px 发光星轨 + 柔和水平渐变透光层 */
+.official-cat-item.active,
+.cat-item.active {
+  background: linear-gradient(
+    90deg var(--in-oklab),
+    rgba(var(--aurora-cyan-rgb), 0.14) 0%,
+    rgba(var(--nebula-indigo-rgb), 0.06) 58%,
+    transparent 100%
+  );
+  color: var(--text-starlight);
+  font-weight: 600;
+}
+
+.official-cat-item.active .cat-active-rail,
+.cat-item.active .cat-active-rail {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.official-cat-item.active .cat-icon {
+  opacity: 1;
+}
+
+.official-cat-item.active .cat-count-mono,
+.cat-item.active .cat-count {
+  color: var(--aurora-cyan);
+}
+
+@media (forced-colors: active) {
+  .official-cat-item.active,
+  .cat-item.active {
+    border-inline-start: 2px solid Highlight;
+  }
+}
+
+/* ========== 高频语义标签云 (轻量半透明胶囊) ========== */
+.sidebar-empty-tip {
+  padding: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
 .tag-cloud {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 6px;
+  padding: 0 4px;
 }
-/** 标签命中次数弱化数字 */
-.tag-count-num {
-  color: var(--text-dim);
-}
-/** 独立语义标签药丸：统一复用芯片底衬 */
+
 .tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
+  font-weight: 500;
   padding: 4px 10px;
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-full);
-  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: var(--radius-pill);
+  color: var(--text-silver);
   cursor: pointer;
-  transition: var(--transition-smooth);
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
-/** 语义标签悬停微亮 */
+
+.tag-count-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--text-dim-silver);
+  transition: color var(--duration-fast) ease;
+}
+
 .tag-pill:hover {
-  background: rgba(var(--accent-rgb), 0.14);
-  border-color: rgba(var(--accent-rgb), 0.42);
-  color: var(--text-bright);
   transform: translateY(-1px);
+  background: rgba(var(--aurora-cyan-rgb), 0.08);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.50);
+  color: var(--text-starlight);
+  box-shadow: 0 4px 12px -4px rgba(var(--aurora-cyan-rgb), 0.25);
 }
-/** 激活语义标签：实心强调色填充（白字 ≥ 4.5:1）*/
+
+.tag-pill:hover .tag-count-num {
+  color: var(--aurora-cyan);
+}
+
+.tag-pill:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
 .tag-pill.active {
-  background: var(--accent-solid);
-  border-color: rgba(var(--accent-hi-rgb), 0.4);
-  color: #fff;
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(var(--aurora-cyan-rgb), 0.22) 0%,
+    rgba(var(--nebula-indigo-rgb), 0.18) 100%
+  );
+  border-color: rgba(var(--aurora-cyan-rgb), 0.65);
+  color: var(--text-starlight);
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.tag-pill.active .tag-count-num {
+  color: var(--accent-hi);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .official-cat-item,
+  .cat-item,
+  .cat-active-rail,
+  .tag-pill {
+    transition-duration: 0.01ms !important;
+  }
 }

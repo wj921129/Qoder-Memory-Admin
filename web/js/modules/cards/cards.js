@@ -1,13 +1,13 @@
 /**
- * Qoder Memory Visualizer - 知识卡片流模块 (Cards Module)
- * 职责：知识卡片流网格渲染、记忆过滤与排序控制
+ * Qoder Memory Topology Console - 知识卡片流模块 (Cards Module)
+ * 职责：知识卡片流网格渲染、记忆过滤、批量删除与排序控制
  */
 window.QM = window.QM || {};
 
 window.QM.cards = (function() {
-  let isAllCollapsed = true; // 默认折叠记忆
-  const expandedSet = new Set(); // 记录单独点开/折叠的个性化集合
-  const selectedIds = new Set(); // 记录批量勾选的记忆卡片 ID 集合
+  let isAllCollapsed = true;
+  const expandedSet = new Set();
+  const selectedIds = new Set();
 
   function getGalaxyScopedMemories() {
     if (window.QM.sidebar?.getCurrentGalaxyMemories) {
@@ -22,8 +22,6 @@ window.QM.cards = (function() {
     const cardEl = document.getElementById(`card-${id}`);
     if (!cardEl) return;
     const isNowCollapsed = cardEl.classList.toggle('collapsed');
-    const icon = cardEl.querySelector('.card-expand-btn .expand-icon');
-    if (icon) icon.textContent = isNowCollapsed ? '▾' : '▴';
     if (isNowCollapsed) {
       expandedSet.delete(id);
     } else {
@@ -36,11 +34,8 @@ window.QM.cards = (function() {
     expandedSet.clear();
     const gridEl = document.getElementById('cards-grid');
     if (gridEl) {
-      const cards = gridEl.querySelectorAll('.memory-card');
-      cards.forEach(card => {
+      gridEl.querySelectorAll('.memory-card').forEach(card => {
         card.classList.toggle('collapsed', isAllCollapsed);
-        const icon = card.querySelector('.card-expand-btn .expand-icon');
-        if (icon) icon.textContent = isAllCollapsed ? '▾' : '▴';
       });
     }
     updateToggleAllBtn();
@@ -49,7 +44,7 @@ window.QM.cards = (function() {
   function updateToggleAllBtn() {
     const textEl = document.getElementById('toggle-all-cards-text');
     if (textEl) {
-      textEl.textContent = isAllCollapsed ? '↕️ 全部展开' : '↕️ 全部折叠';
+      textEl.textContent = isAllCollapsed ? '全部展开' : '全部折叠';
     }
   }
 
@@ -58,17 +53,13 @@ window.QM.cards = (function() {
     const { officialCategory, activeCategory, activeTag, searchQuery, sortBy } = window.QM.state.state;
     const { mapToOfficialGroup } = window.QM.constants;
 
-    let filtered = baseMemories.filter(m => {
-      // 1. 官方 4 大分类过滤 (对齐 Qoder 原生)
+    const filtered = baseMemories.filter(m => {
       if (officialCategory && officialCategory !== 'all') {
         const gid = (m.officialGroup && m.officialGroup.id) || mapToOfficialGroup(m.category).id;
         if (gid !== officialCategory) return false;
       }
-      // 2. 底层细分子目录过滤
       if (activeCategory !== 'all' && m.category !== activeCategory) return false;
-      // 3. 标签过滤
       if (activeTag && !(m.keywords || []).includes(activeTag)) return false;
-      // 4. 搜索框过滤
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const matchName = (m.name || '').toLowerCase().includes(q);
@@ -161,24 +152,36 @@ window.QM.cards = (function() {
   function updateOfficialTabs() {
     const baseMemories = getGalaxyScopedMemories();
     const { officialCategory } = window.QM.state.state;
-    const { mapToOfficialGroup } = window.QM.constants;
+    const { OFFICIAL_CATEGORIES, mapToOfficialGroup } = window.QM.constants;
+    const { escapeHtml, icon } = window.QM.utils;
+
     const counts = { all: baseMemories.length, spec: 0, project: 0, experience: 0, task: 0 };
     baseMemories.forEach(m => {
       const gid = (m.officialGroup && m.officialGroup.id) || mapToOfficialGroup(m.category).id;
       counts[gid] = (counts[gid] || 0) + 1;
     });
 
-    ['all', 'spec', 'project', 'experience', 'task'].forEach(gid => {
-      const badge = document.getElementById(`tab-badge-${gid}`);
-      if (badge) badge.innerText = counts[gid] || 0;
-    });
-
     const tabsBar = document.getElementById('official-tabs-bar');
     if (tabsBar) {
-      tabsBar.querySelectorAll('.official-tab').forEach(tab => {
-        const g = tab.getAttribute('data-group');
-        tab.classList.toggle('active', g === (officialCategory || 'all'));
+      const activeKey = officialCategory || 'all';
+      let html = `
+        <button type="button" class="official-tab spotlight-surface${activeKey === 'all' ? ' active' : ''}" data-group="all" aria-pressed="${activeKey === 'all'}">
+          ${icon('grid', 'qm-icon-sm')}
+          <span>全部</span>
+          <span class="tab-badge" id="tab-badge-all">${counts.all}</span>
+        </button>
+      `;
+      Object.values(OFFICIAL_CATEGORIES).forEach(grp => {
+        const isAct = activeKey === grp.id;
+        html += `
+          <button type="button" class="official-tab spotlight-surface${isAct ? ' active' : ''}" data-group="${escapeHtml(grp.id)}" aria-pressed="${isAct}">
+            <span style="color:${escapeHtml(grp.color || 'currentColor')}; display:inline-flex;">${icon(grp.iconName || 'bookmark', 'qm-icon-sm')}</span>
+            <span>${escapeHtml(grp.name)}</span>
+            <span class="tab-badge" id="tab-badge-${escapeHtml(grp.id)}">${counts[grp.id] || 0}</span>
+          </button>
+        `;
       });
+      tabsBar.innerHTML = html;
     }
   }
 
@@ -201,8 +204,8 @@ window.QM.cards = (function() {
 
   function renderCardsGrid(filtered) {
     const isPro = window.QM.state.state.appMode === 'pro';
-    const { CATEGORY_MAP, TYPE_MAP } = window.QM.constants;
-    const { escapeHtml, renderMarkdown } = window.QM.utils;
+    const { CATEGORY_MAP, TYPE_MAP, OFFICIAL_CATEGORIES, mapToOfficialGroup } = window.QM.constants;
+    const { escapeHtml, renderMarkdown, stripEmoji, icon } = window.QM.utils;
 
     syncBatchSelectUI(filtered);
 
@@ -213,7 +216,7 @@ window.QM.cards = (function() {
       gridEl.innerHTML = `
         <div class="cards-empty">
           <p>未找到匹配的记忆条目</p>
-          <p>您可以清除搜索或点击右上角「新建记忆」</p>
+          <p>您可以清除搜索或切换专业模式点击「新建」</p>
         </div>
       `;
       return;
@@ -222,34 +225,41 @@ window.QM.cards = (function() {
     const renderList = filtered.slice(0, currentVisibleLimit);
     const hasMore = filtered.length > renderList.length;
 
+    const allMemories = window.QM.state.state.memories || [];
+    const memoryNameMap = new Map(allMemories.map(item => [item.id, item.name || item.filename || item.id]));
+
     let html = renderList.map(m => {
       const isCollapsed = isAllCollapsed ? !expandedSet.has(m.id) : expandedSet.has(m.id);
       const isSelected = selectedIds.has(m.id);
       const catLabel = (CATEGORY_MAP[m.category] && CATEGORY_MAP[m.category].name) || m.category;
       const kwHtml = (m.keywords || []).map(k => `<span class="keyword-pill">${escapeHtml(k)}</span>`).join('');
-      const chainHtml = (m.chains && m.chains.length > 0)
-        ? `<span class="badge-tag badge-chain">🔗 链向: ${escapeHtml(m.chains.join(', '))}</span>`
+      const chainLabels = (m.chains || []).map(cid => memoryNameMap.get(cid) || cid);
+      const chainHtml = (chainLabels.length > 0)
+        ? `<span class="badge-tag badge-chain">${icon('link', 'qm-icon-sm')} 链向: ${escapeHtml(chainLabels.join(', '))}</span>`
         : '';
 
-      const typeInfo = (TYPE_MAP && TYPE_MAP[m.type]) || { name: m.type || 'project', icon: '🏛️' };
-      const typeHtml = `<span class="badge-tag" title="Qoder 官方规范类型: ${escapeHtml(typeInfo.name)}">${typeInfo.icon} ${escapeHtml(m.type || 'project')}</span>`;
+      const typeInfo = (TYPE_MAP && TYPE_MAP[m.type]) || { name: m.type || 'project', iconName: 'layers' };
+      const typeHtml = `<span class="badge-tag" title="Qoder 官方规范类型: ${escapeHtml(typeInfo.name)}">${icon(typeInfo.iconName || 'layers', 'qm-icon-sm')} ${escapeHtml(m.type || 'project')}</span>`;
 
-      // 官方四大分类身份色统一交由 CSS .grp-* 接管，严禁在 JS 内联硬编码色值
-      const officialGrp = m.officialGroup || window.QM.constants.mapToOfficialGroup(m.category);
-      const officialHtml = `<span class="badge-tag grp-${escapeHtml(officialGrp.id)}">${officialGrp.icon} ${escapeHtml(officialGrp.name)}</span>`;
+      const fallbackGrp = mapToOfficialGroup(m.category);
+      const grpId = (m.officialGroup && m.officialGroup.id) || fallbackGrp.id;
+      const officialMeta = OFFICIAL_CATEGORIES[grpId] || fallbackGrp;
+      const officialHtml = `<span class="badge-tag grp-${escapeHtml(grpId)}">${icon(officialMeta.iconName || 'bookmark', 'qm-icon-sm')} ${escapeHtml(officialMeta.name)}</span>`;
+
       const trackBadge = m.storeType === 'agent'
-        ? `<span class="badge-tag track-agent">🤖 Agent</span>`
-        : `<span class="badge-tag track-ide">🌟 IDE</span>`;
+        ? `<span class="badge-tag track-agent">${icon('cpu', 'qm-icon-sm')} Agent</span>`
+        : `<span class="badge-tag track-ide">${icon('star', 'qm-icon-sm')} IDE</span>`;
 
-      const projBadge = m.projectName ? `<span class="badge-tag badge-proj">🪐 ${escapeHtml(m.projectName)}</span>` : '';
+      const cleanProj = stripEmoji(m.projectName || m.projectId);
+      const projBadge = cleanProj ? `<span class="badge-tag badge-proj">${icon('folder', 'qm-icon-sm')} ${escapeHtml(cleanProj)}</span>` : '';
 
       return `
-        <div class="memory-card${isCollapsed ? ' collapsed' : ''}${isSelected ? ' is-selected' : ''}" id="card-${escapeHtml(m.id)}">
+        <article class="memory-card spotlight-surface${isCollapsed ? ' collapsed' : ''}${isSelected ? ' is-selected' : ''}" id="card-${escapeHtml(m.id)}">
           <div class="card-header-row">
-            <input type="checkbox" class="card-select-cb" data-id="${escapeHtml(m.id)}" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); window.QM.cards.toggleCardSelect('${escapeHtml(m.id)}', this.checked)" title="勾选此记忆卡片">
+            <input type="checkbox" class="card-select-cb" data-id="${escapeHtml(m.id)}" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); window.QM.cards.toggleCardSelect('${escapeHtml(m.id)}', this.checked)" title="勾选此记忆卡片" aria-label="勾选 ${escapeHtml(m.name)}">
             <div class="card-title" onclick="window.QM.drawer.openDrawer('${escapeHtml(m.id)}')">${escapeHtml(m.name)}</div>
-            <button type="button" class="card-expand-btn" onclick="event.stopPropagation(); window.QM.cards.toggleCardCollapse('${escapeHtml(m.id)}')" title="展开/收起此篇内容">
-              <span class="expand-icon">${isCollapsed ? '▾' : '▴'}</span>
+            <button type="button" class="card-expand-btn" onclick="event.stopPropagation(); window.QM.cards.toggleCardCollapse('${escapeHtml(m.id)}')" aria-label="展开或收起记忆正文" title="展开/收起此篇内容">
+              ${icon('chevron-down', 'qm-icon-sm')}
             </button>
           </div>
           <div class="card-badges">
@@ -263,8 +273,8 @@ window.QM.cards = (function() {
           </div>
           ${m.description ? `
             <div class="card-desc">
-              <div class="card-desc-label">💡 适用场景 / 召回条件</div>
-              ${escapeHtml(m.description)}
+              <div class="card-desc-label">${icon('lightbulb', 'qm-icon-sm')} 适用场景 / 召回条件</div>
+              <div>${escapeHtml(m.description)}</div>
             </div>
           ` : ''}
           <div class="card-content-preview md-body">
@@ -272,17 +282,17 @@ window.QM.cards = (function() {
           </div>
           <div class="card-keywords">${kwHtml}</div>
           <div class="card-footer">
-            <div class="card-file" title="${escapeHtml(m.filename)}">📄 ${escapeHtml(m.filename)}</div>
+            <div class="card-file" title="${escapeHtml(m.filename)}">${escapeHtml(m.filename)}</div>
             <div class="card-actions">
               ${isPro ? `
-                <button class="btn btn-subtle btn-sm" onclick="window.QM.drawer.openDrawer('${escapeHtml(m.id)}')">✏️ 编辑</button>
+                <button type="button" class="btn btn-subtle btn-sm spotlight-surface" onclick="window.QM.drawer.openDrawer('${escapeHtml(m.id)}')">${icon('edit', 'qm-icon-sm')}<span>编辑</span></button>
               ` : `
-                <button class="btn btn-subtle btn-sm" onclick="window.QM.drawer.openDrawer('${escapeHtml(m.id)}')">👁️ 查阅</button>
+                <button type="button" class="btn btn-subtle btn-sm spotlight-surface" onclick="window.QM.drawer.openDrawer('${escapeHtml(m.id)}')">${icon('eye', 'qm-icon-sm')}<span>查阅</span></button>
               `}
-              <button class="btn btn-danger btn-sm" onclick="window.QM.drawer.deleteCard('${escapeHtml(m.id)}')">🗑️ 删除</button>
+              <button type="button" class="btn btn-danger btn-sm spotlight-surface" onclick="window.QM.drawer.deleteCard('${escapeHtml(m.id)}')">${icon('trash', 'qm-icon-sm')}<span>删除</span></button>
             </div>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
 
@@ -291,8 +301,8 @@ window.QM.cards = (function() {
       html += `
         <div class="cards-more">
           <span class="cards-more-hint">已呈现前 ${renderList.length} 篇 · 还有 ${remainCount} 篇记忆</span>
-          <button class="btn btn-subtle btn-sm" onclick="window.QM.cards.loadMore()">⬇️ 继续载入 ${Math.min(PAGE_SIZE, remainCount)} 篇</button>
-          <button class="btn btn-subtle btn-sm" onclick="window.QM.cards.loadAll()">⚡ 一次载入全部 (${filtered.length} 篇)</button>
+          <button type="button" class="btn btn-subtle btn-sm spotlight-surface" onclick="window.QM.cards.loadMore()">${icon('arrow-down', 'qm-icon-sm')}<span>继续载入 ${Math.min(PAGE_SIZE, remainCount)} 篇</span></button>
+          <button type="button" class="btn btn-subtle btn-sm spotlight-surface" onclick="window.QM.cards.loadAll()">${icon('zap', 'qm-icon-sm')}<span>一次载入全部 (${filtered.length} 篇)</span></button>
         </div>
       `;
     }
@@ -308,19 +318,11 @@ window.QM.cards = (function() {
     const viewStatsEl = document.getElementById('view-stats');
     if (viewStatsEl) viewStatsEl.innerText = `显示 ${filtered.length} / ${baseMemories.length} 条记忆`;
 
-    // 刷新官方四大分类选项卡计数与高亮
     updateOfficialTabs();
-
-    // 同步卡片流排序统一下拉框
     window.QM.utils?.syncNavDropdown?.('sort-dd', sortBy || 'name');
-
-    // 同步统一折叠/展开按钮状态文本
     updateToggleAllBtn();
-
-    // 渲染侧边栏
     window.QM.sidebar?.render();
 
-    // 性能优化：在卡片模式下按需渲染卡片，否则仅同步全选状态
     if (viewMode === 'cards') {
       renderCardsGrid(filtered);
     } else {
@@ -328,7 +330,6 @@ window.QM.cards = (function() {
     }
   }
 
-  // 挂载分类过滤、统一折叠、批量选择与空白处关闭详情点击事件
   document.addEventListener('DOMContentLoaded', () => {
     const tabsBar = document.getElementById('official-tabs-bar');
     if (tabsBar) {
@@ -367,11 +368,10 @@ window.QM.cards = (function() {
     }
   });
 
-  // 监听视图切换事件，若切换到卡片模式则按需渲染卡片，若切换到拓扑模式则联动聚焦
   window.QM.state.on('view-changed', (mode) => {
     if (mode === 'cards') {
       resetVisibleLimit();
-      renderCardsGrid(getFilteredMemories());
+      renderUI();
     } else if (mode === 'galaxy') {
       window.QM.topology?.focusOnCategory(window.QM.state.state.activeCategory);
     }
@@ -393,5 +393,4 @@ window.QM.cards = (function() {
   };
 })();
 
-// 向下兼容旧调用
 window.QM_CARDS = window.QM.cards;

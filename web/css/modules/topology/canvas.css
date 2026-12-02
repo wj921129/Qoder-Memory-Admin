@@ -1,21 +1,22 @@
 /* ========================================================
-   Qoder Memory Visualizer - 3D 认知引力场拓扑画布容器
+   Qoder Memory Topology Console - Fullscreen Canvas Stage
    ======================================================== */
 
-/* ========== 拓扑引力场渲染画布 ========== */
-/** 拓扑全屏深空容器 */
 #galaxy-container {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse at 50% 50%, #0c1322 0%, #070b14 55%, var(--bg-canvas) 100%);
+  background:
+    radial-gradient(ellipse 68% 55% at 18% 20%, rgba(var(--aurora-cyan-rgb), 0.10) 0%, transparent 66%),
+    radial-gradient(ellipse 62% 58% at 84% 82%, rgba(var(--nebula-indigo-rgb), 0.12) 0%, transparent 68%),
+    radial-gradient(ellipse 95% 95% at 50% 48%, var(--bg-indigo) 0%, var(--bg-abyss) 100%);
   cursor: grab;
   z-index: 10;
 }
-/** 拓扑拖拽交互抓取态 */
+
 #galaxy-container:active {
   cursor: grabbing;
 }
-/** 3D 拓扑物理渲染画布：固定全屏视口级渲染域，星体光晕可透过任意悬浮面板的毛玻璃 */
+
 #galaxy-canvas {
   position: fixed;
   inset: 0;

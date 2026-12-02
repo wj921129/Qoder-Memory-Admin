@@ -1,155 +1,210 @@
 /* ========================================================
-   Qoder Memory Visualizer - 顶部导航栏与全局控制栏布局
+   Qoder Memory Topology Console - Floating Glass Header
+   悬浮式顶部玻璃控制岛 · 液态玻璃分段控制器 · 折射下拉菜单
    ======================================================== */
 
-/* ========== 顶部控制台骨架 ========== */
-/** 顶部全景毛玻璃导航控制台 (Cybernetic Command Header) */
+header.glass-island,
 header {
-  height: 58px;
-  background: var(--glass-bg-panel);
-  backdrop-filter: var(--glass-blur-xl);
-  -webkit-backdrop-filter: var(--glass-blur-xl);
-  border-bottom: 1px solid rgba(var(--accent-rgb), 0.16);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  position: fixed;
+  top: var(--space-edge);
+  left: var(--space-edge);
+  right: var(--space-edge);
+  height: var(--header-height);
+  padding: 0 16px;
+  border-radius: var(--radius-island);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
-  z-index: 40;
-  flex-shrink: 0;
-  white-space: nowrap;
-  /* 不设 overflow 裁剪：保证头部悬浮下拉菜单可完整展开渲染（专业模式“更多工具”菜单不再被遮挡） */
   gap: 12px;
-  position: relative;
-}
-/** 顶部导航底沿单色相渐变分隔线 */
-header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(var(--accent-rgb), 0.38) 22%,
-    rgba(var(--accent-hi-rgb), 0.3) 55%,
-    transparent 100%
-  );
-  pointer-events: none;
+  white-space: nowrap;
+  z-index: 45;
+  /* 不裁剪悬浮下拉菜单 */
+  overflow: visible;
 }
 
-/* ========== 品牌与全局意图导航 ========== */
-/** 品牌区外层容器 */
+/* ========== 品牌与全局星系导航 ========== */
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex: 0 1 auto;
   min-width: 0;
 }
-/** 品牌大标题与图标 */
+
 .brand h1 {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-bright);
-  letter-spacing: 0.6px;
-  display: flex;
+  color: var(--text-starlight);
+  letter-spacing: 0.01em;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-shrink: 0;
 }
-/** 意图锚点项目切换器与级联选择器胶囊 */
+
+.brand-glyph {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aurora-cyan);
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(var(--aurora-cyan-rgb), 0.18) 0%,
+    rgba(var(--nebula-indigo-rgb), 0.16) 100%
+  );
+  border: 1px solid rgba(var(--aurora-cyan-rgb), 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.brand-title-short {
+  display: none;
+}
+
 .project-selector-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--surface-translucent);
-  border: 1px solid var(--surface-translucent-border);
-  padding: 4px 9px;
-  border-radius: var(--rounded-md);
-  margin-left: 6px;
-  flex-shrink: 0;
-  transition: var(--transition-smooth);
+  gap: 5px;
+  padding: 3px 5px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  flex: 0 1 auto;
+  min-width: 0;
 }
-.project-selector-wrap:hover {
-  border-color: var(--surface-translucent-border-hover);
-}
-/* ---------- 悬浮触发展开下拉控制组件 (Hover Dropdown) ---------- */
-/** 悬浮下拉外层容器：鼠标移入即展开菜单，移出后自动收起 */
+
+/* ---------- 悬浮下拉菜单 (Floating Glass Dropdown) ---------- */
 .nav-dd {
   position: relative;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
 }
-/** 下拉触发按键 (中性芯片胶囊) */
+
 .nav-dd-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--glass-border-subtle);
   color: var(--text-main);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 3px 8px;
-  border-radius: var(--rounded-sm);
-  outline: none;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
   cursor: pointer;
-  transition: var(--transition-smooth);
-  max-width: 190px;
+  max-width: min(196px, 100%);
+  min-width: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
-/** 触发键悬停受光 */
+
 .nav-dd-btn:hover {
-  border-color: rgba(var(--accent-rgb), 0.45);
-  color: var(--text-bright);
-  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.42);
+  color: var(--text-starlight);
+  background: rgba(var(--aurora-cyan-rgb), 0.10);
 }
-/** 当前取值文本 (超长省略) */
+
+.nav-dd-btn:active {
+  transform: scale(0.97);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.nav-dd-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-silver);
+  flex: none;
+}
+
 .nav-dd-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/** 下拉方向箭头 (展开时翻转) */
+
 .nav-dd-arrow {
-  font-size: 9px;
+  display: inline-flex;
+  align-items: center;
   color: var(--text-muted);
-  transition: transform 0.22s ease;
+  transition: transform var(--duration-base) var(--ease-spring), color var(--duration-fast) ease;
 }
+
 .nav-dd:hover .nav-dd-arrow {
   transform: rotate(180deg);
-  color: var(--accent);
+  color: var(--aurora-cyan);
 }
-/** 悬浮下拉毛玻璃菜单面板 (鼠标移出时立即强制消失，彻底杜绝悬浮粘滞) */
+
+/* 专业模式标识弱金提示 */
+body.mode-pro .mode-dd .nav-dd-btn {
+  color: var(--star-gold);
+  border-color: rgba(var(--star-gold-rgb), 0.40);
+  background: rgba(var(--star-gold-rgb), 0.09);
+}
+
+body.mode-pro .mode-dd .nav-dd-icon {
+  color: var(--star-gold);
+}
+
+.galaxy-dd .nav-dd-btn {
+  color: var(--text-starlight);
+}
+
+.galaxy-dd .nav-dd-icon {
+  color: var(--aurora-cyan);
+}
+
+/* 悬浮毛玻璃下拉菜单面板 */
 .nav-dd-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
-  min-width: 100%;
-  max-width: 320px;
-  max-height: 60vh;
+  min-width: 196px;
+  max-width: 340px;
+  max-height: 60dvh;
   overflow-y: auto;
-  background: var(--glass-bg-dropdown);
-  backdrop-filter: var(--glass-blur-md);
-  -webkit-backdrop-filter: var(--glass-blur-md);
-  border: 1px solid var(--chip-border);
-  border-top-color: rgba(var(--accent-hi-rgb), 0.24);
-  border-radius: var(--rounded-md);
-  padding: 5px;
+  background: var(--glass-surface-dropdown);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.20);
+  border-radius: var(--radius-lg);
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   z-index: 120;
-  box-shadow:
-    0 16px 40px -14px rgba(0, 0, 0, 0.8),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-shadow: var(--glass-inset-highlight), var(--glass-shadow-deep);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
-  /* 移出时快速响应收起，杜绝 0.5s 迟缓悬挂；进入新下拉框时瞬间互斥关闭其他下拉框 */
-  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s linear;
+  transform: translateY(-6px) scale(0.98);
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-base) var(--ease-spring),
+    visibility var(--duration-fast) linear;
 }
-/** 瞬间强制关闭类：当其他下拉框展开时，瞬间将本下拉菜单零延迟关闭 */
+
+.nav-dd-menu::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.nav-dd:hover .nav-dd-menu,
+.nav-dd:focus-within .nav-dd-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
 .nav-dd-menu.nav-dd-closed-fast {
   opacity: 0 !important;
   visibility: hidden !important;
@@ -157,221 +212,258 @@ header::after {
   transition: none !important;
   pointer-events: none !important;
 }
-/** 衔接触发按钮与下拉菜单的悬停桥接区，防止鼠标移向选项过程意外中断 hover */
-.nav-dd-menu::before {
-  content: '';
-  position: absolute;
-  top: -10px;
-  left: 0;
-  right: 0;
-  height: 10px;
+
+.nav-dd-group {
+  padding: 6px 9px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 4px;
 }
-/** 鼠标移入时瞬间展开菜单 (hover 延时归零，响应敏捷) */
-.nav-dd:hover .nav-dd-menu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-  transition: opacity 0.15s ease 0s, transform 0.15s ease 0s, visibility 0s 0s;
+
+.nav-dd-group:first-child {
+  margin-top: 0;
 }
-/** 下拉选项条目：每一行均采用实体不透光表面，彻底遮蔽底层星系画布透光 */
+
 .nav-dd-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  background: var(--surface-opaque);
-  border: 1px solid var(--surface-opaque-border);
-  color: var(--text-main);
-  font-size: 11.5px;
-  font-weight: 500;
-  text-align: left;
-  padding: 6px 10px;
-  border-radius: var(--rounded-sm);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: var(--transition-smooth);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  box-sizing: border-box;
-}
-/** 选项悬停高亮 */
-.nav-dd-item:hover {
-  background: var(--surface-opaque-elevated);
-  border-color: rgba(var(--accent-rgb), 0.45);
-  color: var(--text-bright);
-  transform: translateX(1px);
-}
-/** 选项当前选中态 */
-.nav-dd-item.active {
-  background: rgba(var(--accent-rgb), 0.16);
-  border-color: rgba(var(--accent-rgb), 0.5);
-  color: var(--accent-hi);
-  font-weight: 600;
-}
-/** 选项尾部规模微标 (星系切片数等) */
-.nav-dd-count {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--text-dim);
-}
-/** 下拉内的分组标题行 (全局智库星系 / 本地工程星系)：实体不透光底衬 */
-.nav-dd-group {
-  padding: 6px 10px 4px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
-  background: var(--surface-opaque);
-  border-radius: var(--rounded-sm);
-  border: 1px dashed var(--chip-border);
-  margin-top: 2px;
-  margin-bottom: 2px;
-}
-/* ---------- 各控制组色泽主题（仅专业模式使用语义警示色，其余统一中性）---------- */
-/** 运行模式：专业模式转琥珀警示 */
-body.mode-pro .mode-dd .nav-dd-btn {
-  color: var(--warning);
-  border-color: rgba(var(--warning-rgb), 0.45);
-}
-/** 星系视界穿梭导航：唯一强调色主导航 */
-.galaxy-dd .nav-dd-btn {
-  color: var(--accent-hi);
-  font-weight: 600;
-}
-/** 视图切换开关胶囊 (拓扑 / 卡片) */
-.view-toggle-switch {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(var(--neutral-rgb), 0.08);
-  border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-md);
-  padding: 2px;
-  gap: 2px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
-  flex-shrink: 0;
-}
-.view-switch-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--rounded-sm);
-  color: var(--text-muted);
-  font-size: 11px;
+  color: var(--text-silver);
+  font-size: 12px;
   font-weight: 500;
-  padding: 3px 8px;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 7px;
   cursor: pointer;
-  transition: var(--transition-smooth);
-  outline: none;
   white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-spring);
 }
-.view-switch-btn:hover {
-  color: var(--text-bright);
-  background: rgba(var(--neutral-rgb), 0.15);
+
+.nav-dd-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-starlight);
 }
-.view-switch-btn.active {
-  background: rgba(var(--accent-rgb), 0.24);
-  color: var(--text-bright);
-  border-color: rgba(var(--accent-rgb), 0.5);
+
+.nav-dd-item:active {
+  transform: scale(0.98);
 }
-/** 默认模式下隐藏专业专属元素 */
+
+.nav-dd-item.active {
+  background: linear-gradient(
+    90deg var(--in-oklab),
+    rgba(var(--aurora-cyan-rgb), 0.16) 0%,
+    rgba(var(--nebula-indigo-rgb), 0.08) 100%
+  );
+  border-color: rgba(var(--aurora-cyan-rgb), 0.34);
+  color: var(--text-starlight);
+  font-weight: 600;
+}
+
+.nav-dd-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-dd-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  padding-left: 10px;
+}
+
+/* 默认模式下隐藏专业专属元素 */
 body.mode-default .pro-only {
   display: none !important;
 }
-/* ========== 视图控制与动态特效开关 (View Control & Effects) ========== */
-/** 视图控制与动态特效微型开关组 */
+
+/* ========== 液态玻璃分段视图切换器 (Segmented Control) ========== */
 .view-control-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
-/** 动态渲染特效开关按钮 */
+
+.view-toggle-switch {
+  --pill-x: 3px;
+  --pill-w: 64px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(4, 7, 15, 0.60);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+}
+
+.view-switch-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--pill-w, 64px);
+  transform: translateX(var(--pill-x, 3px));
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg var(--in-oklab),
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(var(--aurora-cyan-rgb), 0.16) 55%,
+    rgba(var(--nebula-indigo-rgb), 0.14) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    0 4px 12px -2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform var(--duration-slow) var(--ease-spring),
+    width var(--duration-slow) var(--ease-spring);
+}
+
+.view-switch-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--text-silver);
+  font-size: 11.5px;
+  font-weight: 500;
+  height: 28px;
+  padding: 0 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.view-switch-btn:hover {
+  color: var(--text-starlight);
+}
+
+.view-switch-btn:active {
+  transform: scale(0.96);
+}
+
+.view-switch-btn.active {
+  color: var(--text-starlight);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .view-switch-pill {
+    display: none;
+  }
+  .view-switch-btn.active {
+    border: 1px solid Highlight;
+  }
+}
+
+/* 轨道动效开关按钮 */
 .btn-effects-toggle {
   width: 32px;
-  height: 29px;
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-md);
-  color: var(--text-muted);
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-silver);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 13px;
-  transition: var(--transition-smooth);
   padding: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-base) ease,
+    background-color var(--duration-base) ease,
+    color var(--duration-fast) ease;
 }
-/** 特效开关按钮悬停高亮 */
+
 .btn-effects-toggle:hover {
-  border-color: rgba(var(--accent-rgb), 0.45);
-  color: var(--accent-hi);
-  transform: translateY(-1px);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.45);
+  color: var(--aurora-cyan);
 }
-/** 特效开关激活态 */
+
+.btn-effects-toggle:active {
+  transform: scale(0.95);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
 .btn-effects-toggle.active {
-  background: rgba(var(--accent-rgb), 0.2);
-  border-color: rgba(var(--accent-rgb), 0.55);
-  color: var(--accent-hi);
+  background: rgba(var(--aurora-cyan-rgb), 0.14);
+  border-color: rgba(var(--aurora-cyan-rgb), 0.42);
+  color: var(--aurora-cyan);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
-/** 特效开关节能静止态 */
+
 .btn-effects-toggle.eco {
-  background: transparent;
-  border-color: rgba(var(--neutral-rgb), 0.16);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
-/** 卡片流模式下自动隐藏拓扑特效按钮 */
-body.view-cards .btn-effects-toggle {
+
+body.view-cards .btn-effects-toggle,
+body.view-non-topology .btn-effects-toggle {
   display: none;
 }
 
-/* ========== 顶部右侧工具栏 ========== */
-/** 顶部右侧工具操作集 */
+/* ========== 右侧命令工具栏 ========== */
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 9px;
-  flex-shrink: 0;
-  margin-left: auto;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
 }
-/** 工具栏搜索输入框 */
-.toolbar .search-input {
-  flex: 0 1 180px;
-  max-width: 180px;
-  min-width: 90px;
-}
-/** 只读保护模式下新建按钮弱化 */
+
 body.is-readonly #new-card-btn {
   opacity: 0.45;
   cursor: not-allowed;
   border-style: dashed;
 }
-/** 只读保护模式下保存按钮弱化 */
+
 body.is-readonly #save-all-btn {
   opacity: 0.45;
   cursor: not-allowed;
 }
-/** 未保存脏数据保存按钮琥珀警示态（语义色，暗字对比 ≥ 4.5:1）*/
+
 #save-all-btn.dirty {
-  background: linear-gradient(180deg, var(--warning) 0%, #a9761d 100%);
-  border-color: rgba(var(--warning-rgb), 0.6);
-  color: #0b1120;
+  background: linear-gradient(135deg var(--in-oklab), var(--star-gold) 0%, #d99b38 100%);
+  border-color: rgba(var(--star-gold-rgb), 0.72);
+  color: #070a11;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  animation: pulseSave 2s infinite ease-in-out;
-}
-@keyframes pulseSave {
-  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 rgba(var(--warning-rgb), 0); }
-  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 14px rgba(var(--warning-rgb), 0.5); transform: translateY(-1px); }
-}
-/** 响应式短标题初始隐藏 */
-.brand-title-short {
-  display: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  animation: pulseSave 2.2s infinite ease-in-out;
 }
 
-/* ========== 防溢出响应式断点集中控制 ========== */
-/** 1440px 屏幕收窄适配 */
-@media (max-width: 1440px) {
+@keyframes pulseSave {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 0 0 rgba(var(--star-gold-rgb), 0); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 0 14px rgba(var(--star-gold-rgb), 0.45); }
+}
+
+/* ========== 响应式断点适配 ========== */
+@media (max-width: 1520px) {
   .brand-title-full {
     display: none;
   }
@@ -381,67 +473,70 @@ body.is-readonly #save-all-btn {
   .galaxy-dd .nav-dd-btn {
     max-width: 150px;
   }
-  .toolbar .search-input {
-    max-width: 160px;
+  .cmd-search-wrap {
+    width: 176px;
+  }
+  .cmd-search-wrap:focus-within {
+    width: 224px;
   }
 }
-/** 1300px 密集导航压缩适配：防止专业模式下导航控件溢出相互遮挡 */
-@media (max-width: 1300px) {
+
+@media (max-width: 1320px) {
   .brand-title-short {
     display: none;
-  }
-  .project-selector-wrap {
-    gap: 4px;
-    padding: 4px 6px;
   }
   .account-dd .nav-dd-btn,
   .track-dd .nav-dd-btn,
   .galaxy-dd .nav-dd-btn {
     max-width: 112px;
   }
-  .toolbar .search-input {
-    max-width: 130px;
+  .cmd-search-wrap {
+    width: 152px;
+  }
+  .cmd-search-wrap:focus-within {
+    width: 192px;
   }
 }
-/** 1240px 屏幕压缩适配 */
-@media (max-width: 1240px) {
-  .galaxy-dd .nav-dd-btn {
-    max-width: 130px;
-  }
-  .toolbar .search-input {
-    max-width: 120px;
-  }
-}
-/** 1200px 导航精简适配：隐藏低频快捷按钮并压缩标签宽度，防止专业模式导航控件相互遮挡 */
-@media (max-width: 1200px) {
+
+@media (max-width: 1180px) {
   #btn-rescan-projects,
   #btn-open-folder {
-    display: none !important;
+    display: none;
   }
   .edition-dd .nav-dd-btn {
-    max-width: 110px;
+    max-width: 98px;
   }
   .account-dd .nav-dd-btn,
-  .track-dd .nav-dd-btn {
-    max-width: 100px;
-  }
-}
-/** 1060px 屏幕紧凑适配：进一步压缩导航标签宽度保障可交互 */
-@media (max-width: 1060px) {
+  .track-dd .nav-dd-btn,
   .galaxy-dd .nav-dd-btn {
     max-width: 96px;
   }
-  .project-selector-wrap {
-    gap: 3px;
+}
+
+@media (max-width: 1020px) {
+  header.glass-island,
+  header {
+    padding: 0 12px;
+    gap: 8px;
   }
-  .toolbar .search-input {
-    max-width: 100px;
+  .view-switch-btn {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .cmd-search-wrap {
+    width: 124px;
+  }
+  .cmd-search-wrap:focus-within {
+    width: 158px;
   }
 }
-/** 900px 屏幕极限压缩适配 */
-@media (max-width: 900px) {
-  .toolbar .search-input {
-    max-width: 100px;
-    font-size: 11px;
+
+@media (prefers-reduced-motion: reduce) {
+  .view-switch-pill,
+  .nav-dd-menu,
+  .nav-dd-arrow,
+  #save-all-btn.dirty {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

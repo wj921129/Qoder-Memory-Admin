@@ -1,5 +1,5 @@
 /**
- * Qoder Memory Visualizer - 全局状态管理中心 (SSOT Store)
+ * Qoder Memory Topology Console - 全局状态管理中心 (SSOT Store)
  */
 window.QM = window.QM || {};
 
@@ -68,45 +68,61 @@ window.QM.state = (function() {
     emit('dirty-changed', state.isDirty);
   }
 
+  /**
+   * 同步液态玻璃分段控制器滑动胶囊的精确偏移量与宽度
+   */
+  function syncViewSwitchPill() {
+    const switcher = document.getElementById('view-toggle-switch');
+    if (!switcher) return;
+    const activeBtn = switcher.querySelector('.view-switch-btn.active');
+    if (!activeBtn) return;
+    const x = activeBtn.offsetLeft;
+    const w = activeBtn.offsetWidth;
+    if (w > 0) {
+      switcher.style.setProperty('--pill-x', `${x}px`);
+      switcher.style.setProperty('--pill-w', `${w}px`);
+    }
+  }
+
   function setAppMode(mode) {
     const targetMode = (mode === 'pro') ? 'pro' : 'default';
     state.appMode = targetMode;
     localStorage.setItem('qm_app_mode', targetMode);
 
-    // 默认模式下强制锁定并切换至 IDE 官方记忆轨道
     if (targetMode === 'default') {
       state.track = 'ide';
       window.QM.utils?.syncNavDropdown?.('track-dd', 'ide');
     }
 
-    // 同步顶部模式悬浮下拉的当前值展示
     window.QM.utils?.syncNavDropdown?.('mode-dd', targetMode);
 
     const hudModePill = document.getElementById('hud-mode-pill');
     const legendTip = document.querySelector('.legend-tip');
+    const iconFn = window.QM.utils?.icon || (() => '');
 
     if (targetMode === 'pro') {
       document.body.classList.remove('mode-default', 'is-readonly');
       document.body.classList.add('mode-pro', 'is-edit-mode');
       if (hudModePill) {
-        hudModePill.innerText = "⚡ 专业模式";
-        hudModePill.className = "hud-mode-pill pro edit";
+        hudModePill.innerHTML = `${iconFn('zap', 'qm-icon-sm')}<span>专业模式</span>`;
+        hudModePill.className = 'hud-mode-pill pro edit';
       }
       if (legendTip) {
-        legendTip.innerHTML = "💡 [专业模式] 拖拽天体可重塑引力轨道 · 点击卡片修改与保存 · 开启全量能力与星系穿梭";
+        legendTip.textContent = '[专业模式] 拖拽天体可重塑引力轨道 · 点击卡片修改与保存 · 开启全量能力与星系穿梭';
       }
     } else {
       document.body.classList.remove('mode-pro', 'is-edit-mode');
       document.body.classList.add('mode-default', 'is-readonly');
       if (hudModePill) {
-        hudModePill.innerText = "🏷️ 默认模式";
-        hudModePill.className = "hud-mode-pill default";
+        hudModePill.innerHTML = `${iconFn('shield', 'qm-icon-sm')}<span>默认模式</span>`;
+        hudModePill.className = 'hud-mode-pill default';
       }
       if (legendTip) {
-        legendTip.innerHTML = "💡 [默认模式] 仅展示官方记忆规约 · 滚轮以鼠标为中心缩放 · 点击卡片查阅与维护";
+        legendTip.textContent = '[默认模式] 仅展示官方记忆规约 · 滚轮以鼠标为中心缩放 · 点击卡片查阅与维护';
       }
     }
 
+    requestAnimationFrame(syncViewSwitchPill);
     emit('app-mode-changed', targetMode);
     emit('mode-changed', targetMode === 'pro');
   }
@@ -118,12 +134,15 @@ window.QM.state = (function() {
   function setViewMode(mode) {
     state.viewMode = mode;
     document.body.classList.toggle('view-cards', mode === 'cards');
+    document.body.classList.toggle('view-non-topology', mode !== 'galaxy');
 
-    // 同步顶部视图开关按钮的高亮状态
     const switchBtns = document.querySelectorAll('#view-toggle-switch .view-switch-btn');
     switchBtns.forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.view === mode);
+      const isActive = btn.dataset.view === mode;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
+    syncViewSwitchPill();
 
     const galBox = document.getElementById('galaxy-container');
     const cardBox = document.getElementById('cards-container');
@@ -142,25 +161,26 @@ window.QM.state = (function() {
     const iconEl = document.getElementById('effects-icon');
     const menuToggle = document.getElementById('menu-toggle-effects');
     const toastFn = window.QM?.utils?.showToast;
+    const iconFn = window.QM?.utils?.icon || (() => '');
 
     if (btnEffects) {
       btnEffects.classList.toggle('active', state.enableEffects);
       btnEffects.classList.toggle('eco', !state.enableEffects);
-      btnEffects.title = state.enableEffects 
-        ? "动态渲染特效：开启 60fps 轨道物理 / 点击切换至静止节能模式" 
+      btnEffects.title = state.enableEffects
+        ? "动态渲染特效：开启 60fps 轨道物理 / 点击切换至静止节能模式"
         : "静止节能模式：已停止连续渲染 (0% 连续开销) / 点击开启动态特效";
     }
     if (iconEl) {
-      iconEl.innerText = state.enableEffects ? "✨" : "🍃";
+      iconEl.innerHTML = iconFn(state.enableEffects ? 'sparkles' : 'pause', 'qm-icon-sm');
     }
     if (menuToggle) {
-      menuToggle.innerText = state.enableEffects ? "✨ 动态特效：开启" : "🍃 静态节能：开启";
+      menuToggle.innerHTML = `${iconFn(state.enableEffects ? 'sparkles' : 'pause', 'qm-icon-sm')}<span>${state.enableEffects ? '动态特效：开启' : '静态节能：开启'}</span>`;
     }
 
     if (!silent && toastFn) {
-      toastFn(state.enableEffects 
-        ? "✨ 已开启动态引力星空 (60fps 物理公转)" 
-        : "🍃 已切换至静止节能模式 (0% 连续重绘，按需响应)");
+      toastFn(state.enableEffects
+        ? "已开启动态引力星空 (60fps 物理公转)"
+        : "已切换至静止节能模式 (0% 连续重绘，按需响应)");
     }
 
     emit('effects-changed', state.enableEffects);
@@ -206,9 +226,7 @@ window.QM.state = (function() {
     state.planetSpacingMap[planetId] = clampedScale;
     try {
       localStorage.setItem('qm_planet_spacing_map', JSON.stringify(state.planetSpacingMap));
-    } catch {
-      // 容错处理
-    }
+    } catch {}
     emit('planet-spacing-changed', { planetId, scale: clampedScale });
   }
 
@@ -227,6 +245,7 @@ window.QM.state = (function() {
     on,
     emit,
     setDirty,
+    syncViewSwitchPill,
     setAppMode,
     setEditMode,
     setViewMode,
@@ -243,5 +262,4 @@ window.QM.state = (function() {
   };
 })();
 
-// 向下兼容旧调用
 window.QM_STATE = window.QM.state;

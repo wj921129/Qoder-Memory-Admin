@@ -1,56 +1,38 @@
 /* ========================================================
-   Qoder Memory Visualizer - 天体基本信息常驻介绍卡片 (Celestial Info Card)
+   Qoder Memory Topology Console - Celestial Info Card
+   悬浮天体详情玻璃卡 (位于左栏右侧顶部)
    ======================================================== */
 
-/* ========== 天体卡片主体容器 (Celestial Terminal Window) ========== */
-/** 拓扑左上角毛玻璃天体详情浮动面板 */
 .celestial-card {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  width: 326px;
-  background: var(--glass-bg-panel);
-  backdrop-filter: var(--glass-blur-xl);
-  -webkit-backdrop-filter: var(--glass-blur-xl);
-  border: 1px solid rgba(var(--accent-rgb), 0.20);
-  border-radius: var(--rounded-lg);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  padding: 16px 19px;
+  position: fixed;
+  top: var(--top-clearance);
+  left: var(--left-clearance);
+  width: 324px;
+  max-width: calc(100dvw - var(--left-clearance) - 28px);
+  border-radius: var(--radius-island);
+  padding: 15px 18px;
   color: var(--text-main);
-  z-index: 30;
+  z-index: 32;
   display: none;
   flex-direction: column;
-  gap: 12px;
-  animation: celestialCardFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  gap: 11px;
+  transition: top var(--duration-slow) var(--ease-spring);
+  animation: celestialCardFadeIn 0.26s var(--ease-spring);
   user-select: text;
   pointer-events: auto;
-  position: absolute;
 }
-/** 天体详情卡战术瞄准角标 (Top-Left & Bottom-Right) */
-.celestial-card::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid var(--accent);
-  border-left: 2px solid var(--accent);
+
+@media (min-width: 1121px) {
+  body.has-drawer-open .celestial-card,
+  main:has(#editor-drawer.open) .celestial-card {
+    top: calc(var(--top-clearance) + 46px);
+  }
 }
-.celestial-card::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  right: -2px;
-  width: 8px;
-  height: 8px;
-  border-bottom: 2px solid var(--accent);
-  border-right: 2px solid var(--accent);
-}
+
 @keyframes celestialCardFadeIn {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.96);
+    transform: translateY(-8px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -58,8 +40,6 @@
   }
 }
 
-/* ========== 天体卡片头部 ========== */
-/** 天体详情卡片头部 */
 .celestial-card-header {
   display: flex;
   align-items: center;
@@ -67,113 +47,121 @@
   border-bottom: 1px solid var(--hairline);
   padding-bottom: 9px;
 }
-/** 天体类型标识微晶徽章 */
+
 .celestial-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--accent-hi);
+  color: var(--text-starlight);
   background: var(--chip-bg);
   border: 1px solid var(--chip-border);
-  padding: 2px 9px;
-  border-radius: var(--rounded-full);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
 }
-/** 天体徽章圆形指示点（具体色相由 topology.js 根据天体类型注入）*/
+
 .c-badge-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--aurora-cyan);
 }
-/** 天体卡片关闭图标按钮 —— 微型圆形玻璃键 */
+
 .c-close-btn {
-  background: var(--chip-bg);
-  border: 1px solid var(--chip-border);
-  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border-subtle);
+  color: var(--text-silver);
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  font-size: 14px;
-  line-height: 1;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: var(--transition-smooth);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-/** 天体卡片关闭按钮悬停警示 */
-.c-close-btn:hover {
-  background: rgba(var(--danger-rgb), 0.16);
-  border-color: rgba(var(--danger-rgb), 0.5);
-  color: var(--danger);
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
-/* ========== 天体卡片核心内容 ========== */
-/** 天体卡片主体信息区 */
+.c-close-btn:hover {
+  background: rgba(var(--coral-rose-rgb), 0.16);
+  border-color: rgba(var(--coral-rose-rgb), 0.48);
+  color: var(--coral-rose);
+}
+
+.c-close-btn:active {
+  transform: scale(0.94);
+}
+
 .celestial-card-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
-/** 天体标题名称 */
+
 .c-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-bright);
+  color: var(--text-starlight);
   line-height: 1.4;
   word-break: break-word;
 }
-/** 天体次级分类与切片规模描述 */
+
 .c-card-sub {
+  font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--text-silver);
   font-weight: 500;
 }
-/** 天体描述文本框 */
+
 .c-card-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-main);
   line-height: 1.55;
-  background: var(--surface-translucent);
-  border-left: 2px solid var(--accent);
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--aurora-cyan);
   padding: 7px 10px;
-  border-radius: 0 var(--rounded-sm) var(--rounded-sm) 0;
-  max-height: 110px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  max-height: 108px;
   overflow-y: auto;
   word-break: break-word;
 }
-/** 天体关键词标签流 */
+
 .c-card-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 2px;
 }
-/** 天体单项标签微标 */
+
 .c-card-tag {
-  font-size: 10px;
-  padding: 2px 7px;
+  font-size: 10.5px;
+  padding: 2px 8px;
   background: var(--chip-bg);
   border: 1px solid var(--chip-border);
-  border-radius: var(--rounded-sm);
-  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  color: var(--text-silver);
 }
 
-/* ========== 天体卡片底部操作 ========== */
-/** 天体卡片底部操作区 */
 .celestial-card-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 7px;
   border-top: 1px solid var(--hairline);
   padding-top: 9px;
 }
-/** 天体删除操作按钮默认隐藏 */
+
 #c-card-delete-btn {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celestial-card {
+    animation-duration: 0.01ms !important;
+  }
 }
