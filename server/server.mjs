@@ -969,7 +969,10 @@ async function loadMemoriesForProject(targetProj, track = 'ide') {
         for (const fname of catFiles.filter(f => f.endsWith('.md') && f !== 'MEMORY.md')) {
           try {
             const filePath = path.join(catDir, fname);
-            const content = await fs.readFile(filePath, 'utf-8');
+            const [content, stat] = await Promise.all([
+              fs.readFile(filePath, 'utf-8'),
+              fs.stat(filePath)
+            ]);
             const item = parseMarkdownFile(content, fname, sub.name, 'ide');
             item.storeType = 'ide';
             item.track = 'ide';
@@ -980,6 +983,8 @@ async function loadMemoriesForProject(targetProj, track = 'ide') {
             item.originPath = filePath;
             item.category = sub.name;
             item.officialGroup = officialGroup;
+            item.mtimeMs = Math.round(stat.mtimeMs);
+            item.createdMs = Math.round(stat.birthtimeMs && stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs);
 
             const normKey = (item.name || fname).trim().toLowerCase();
             if (!loadedKeys.has(normKey)) {
@@ -1004,7 +1009,10 @@ async function loadMemoriesForProject(targetProj, track = 'ide') {
       for (const fname of mdFiles) {
         try {
           const filePath = path.join(targetProj.agentPath, fname);
-          const content = await fs.readFile(filePath, 'utf-8');
+          const [content, stat] = await Promise.all([
+            fs.readFile(filePath, 'utf-8'),
+            fs.stat(filePath)
+          ]);
           const item = parseMarkdownFile(content, fname, null, 'agent');
           item.storeType = 'agent';
           item.track = 'agent';
@@ -1012,6 +1020,8 @@ async function loadMemoriesForProject(targetProj, track = 'ide') {
           item.diskPath = filePath;
           item.originPath = filePath;
           item.officialGroup = mapToOfficialGroup(item.category);
+          item.mtimeMs = Math.round(stat.mtimeMs);
+          item.createdMs = Math.round(stat.birthtimeMs && stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs);
 
           const normKey = (item.name || fname).trim().toLowerCase();
           if (track === 'agent' || !loadedKeys.has(normKey)) {

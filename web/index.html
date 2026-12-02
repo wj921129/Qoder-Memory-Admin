@@ -186,6 +186,10 @@
       <symbol id="ico-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
       </symbol>
+      <symbol id="ico-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M12 6v6l4 2"/>
+      </symbol>
       <symbol id="ico-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
         <circle cx="12" cy="12" r="3"/>
@@ -305,6 +309,10 @@
         <button type="button" class="view-switch-btn" data-view="cards" id="btn-view-cards" aria-pressed="false" title="知识卡片流视图">
           <svg class="qm-icon qm-icon-sm"><use href="#ico-layers"></use></svg>
           <span>卡片</span>
+        </button>
+        <button type="button" class="view-switch-btn" data-view="timeline" id="btn-view-timeline" aria-pressed="false" title="按文件更新日期浏览时间轴">
+          <svg class="qm-icon qm-icon-sm"><use href="#ico-clock"></use></svg>
+          <span>时间轴</span>
         </button>
       </div>
       <button type="button" class="btn-effects-toggle spotlight-surface active" id="btn-effects-toggle" aria-label="切换轨道动态渲染" title="动态渲染特效：开启 60fps 轨道物理 / 点击切换至静止节能模式">
@@ -510,6 +518,8 @@
                 </button>
                 <div class="nav-dd-menu">
                   <button type="button" class="nav-dd-item spotlight-surface active" data-value="name" data-label="按标题字母 (A-Z)">按标题字母 (A-Z)</button>
+                  <button type="button" class="nav-dd-item spotlight-surface" data-value="mtimeDesc" data-label="最近更新 (新→旧)">最近更新 (新→旧)</button>
+                  <button type="button" class="nav-dd-item spotlight-surface" data-value="mtimeAsc" data-label="最早更新 (旧→新)">最早更新 (旧→新)</button>
                   <button type="button" class="nav-dd-item spotlight-surface" data-value="category" data-label="按分类分组">按分类分组</button>
                   <button type="button" class="nav-dd-item spotlight-surface" data-value="source" data-label="按来源类型">按来源类型</button>
                 </div>

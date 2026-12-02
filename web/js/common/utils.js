@@ -28,6 +28,18 @@ window.QM.utils = (function() {
   }
 
   /**
+   * 格式化毫秒时间戳为本地 YYYY-MM-DD[ HH:mm]
+   */
+  function formatTimestamp(ms, withTime = false) {
+    if (!ms || !Number.isFinite(Number(ms))) return '';
+    const d = new Date(Number(ms));
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    const datePart = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return withTime ? `${datePart} ${pad(d.getHours())}:${pad(d.getMinutes())}` : datePart;
+  }
+
+  /**
    * 生成风格统一、stroke-width: 1.5 的矢量线性 SVG 图标引用
    */
   function icon(name, extraClass = '') {
@@ -288,6 +300,7 @@ window.QM.utils = (function() {
   return {
     escapeHtml,
     stripEmoji,
+    formatTimestamp,
     icon,
     renderMarkdown,
     initSpotlightTracking,

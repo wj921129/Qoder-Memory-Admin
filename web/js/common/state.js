@@ -133,7 +133,9 @@ window.QM.state = (function() {
 
   function setViewMode(mode) {
     state.viewMode = mode;
-    document.body.classList.toggle('view-cards', mode === 'cards');
+    const isListStage = mode === 'cards' || mode === 'timeline';
+    document.body.classList.toggle('view-cards', isListStage);
+    document.body.classList.toggle('view-timeline', mode === 'timeline');
     document.body.classList.toggle('view-non-topology', mode !== 'galaxy');
 
     const switchBtns = document.querySelectorAll('#view-toggle-switch .view-switch-btn');
@@ -147,8 +149,8 @@ window.QM.state = (function() {
     const galBox = document.getElementById('galaxy-container');
     const cardBox = document.getElementById('cards-container');
 
-    if (galBox) galBox.classList.toggle('hidden', mode !== 'galaxy');
-    if (cardBox) cardBox.classList.toggle('hidden', mode !== 'cards');
+    if (galBox) galBox.classList.toggle('hidden', isListStage);
+    if (cardBox) cardBox.classList.toggle('hidden', !isListStage);
 
     emit('view-changed', mode);
   }

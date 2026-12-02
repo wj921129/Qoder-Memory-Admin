@@ -217,7 +217,7 @@ window.QM.sidebar = (function() {
         viewStatsEl.innerText = `显示 ${filtered.length} / ${galaxyMemories.length} 条记忆`;
       }
 
-      if (state.viewMode === 'cards') {
+      if (state.viewMode === 'cards' || state.viewMode === 'timeline') {
         window.QM.cards.renderCardsGrid(filtered);
       }
     }

@@ -477,13 +477,15 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
           item.chains = item.chains || [];
           item.chains.push(selectedChain);
         }
+        item.mtimeMs = Date.now();
         item.dirty = true;
       }
       window.QM.utils?.showToast('记忆切片已更新，Ctrl + S 落盘', 'success');
     } else {
       const targetProjId = state.activeGalaxyId || (state.galaxies && state.galaxies[0] ? state.galaxies[0].id : state.currentProject);
       const targetGalaxy = (state.galaxies || []).find(g => g.id === targetProjId);
-      const newId = `${targetProjId}__mem-` + Date.now();
+      const now = Date.now();
+      const newId = `${targetProjId}__mem-` + now;
       const newItem = {
         id: newId,
         projectId: targetProjId,
@@ -498,6 +500,8 @@ ${catMemories.map((m, i) => `${i + 1}. **${m.name}** (\`${m.filename}\`)\n   - �
         keywords,
         chains: selectedChain ? [selectedChain] : [],
         body,
+        mtimeMs: now,
+        createdMs: now,
         dirty: true
       };
       state.memories.unshift(newItem);

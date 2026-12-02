@@ -247,7 +247,7 @@ window.QM.topology = (function() {
       startGalaxyLoop();
       showCelestialCard(starNode);
       updateSpacingControllerUI(starNode);
-      if (window.QM.state.state.viewMode === 'cards') {
+      if (window.QM.state.state.viewMode !== 'galaxy') {
         window.QM.drawer?.closeDrawer();
       } else {
         window.QM.drawer?.openCoreDrawer(starNode);

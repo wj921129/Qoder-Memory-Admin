@@ -3,8 +3,8 @@
    悬浮式顶部玻璃控制岛 · 液态玻璃分段控制器 · 折射下拉菜单
    ======================================================== */
 
-header.glass-island,
-header {
+body > header.glass-island,
+body > header {
   position: fixed;
   top: var(--space-edge);
   left: var(--space-edge);
@@ -514,8 +514,8 @@ body.is-readonly #save-all-btn {
 }
 
 @media (max-width: 1020px) {
-  header.glass-island,
-  header {
+  body > header.glass-island,
+  body > header {
     padding: 0 12px;
     gap: 8px;
   }
